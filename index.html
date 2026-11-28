@@ -27,6 +27,14 @@
             --cream: #f3e7cf;
         }
 
+        /* Cursor: neonroze hondenpoot, overal */
+        html,
+        body,
+        a,
+        .bone {
+            cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 100 100'%3E%3Cg fill='%23ff2fa8'%3E%3Cpath d='M50 44 C28 44 10 64 10 80 C10 93 22 99 36 97 C44 96 56 96 64 97 C78 99 90 93 90 80 C90 64 72 44 50 44 Z'/%3E%3Cellipse cx='10' cy='38' rx='7.5' ry='10' transform='rotate(-25 10 38)'/%3E%3Cellipse cx='32' cy='16' rx='8.5' ry='12' transform='rotate(-8 32 16)'/%3E%3Cellipse cx='68' cy='16' rx='8.5' ry='12' transform='rotate(8 68 16)'/%3E%3Cellipse cx='90' cy='38' rx='7.5' ry='10' transform='rotate(25 90 38)'/%3E%3C/g%3E%3C/svg%3E") 16 16, auto;
+        }
+
         html,
         body {
             width: 100%;
@@ -114,7 +122,6 @@
 
         .bone.revealed {
             pointer-events: auto;
-            cursor: pointer;
         }
 
         .bone.revealed .num {
@@ -188,7 +195,7 @@
             display: block;
         }
 
-        /* ---------- Onderin: teller of, bij 10/10, de "bury again"-knop. Altijd in het midden ---------- */
+        /* ---------- Onderin (alleen desktop): hint en teller ---------- */
 
         .bottom {
             position: fixed;
@@ -209,40 +216,11 @@
             color: var(--cream);
         }
 
-        .status[hidden] {
-            display: none;
-        }
-
-        .nav-link {
-            font-family: inherit;
-            font-size: clamp(0.8rem, 1.5vw, 1.05rem);
-            line-height: 1.2;
-            font-weight: 400;
-            color: var(--neon);
-            text-transform: none;
-            letter-spacing: 0;
-            text-decoration: underline;
-            text-underline-offset: 0.2em;
-            text-decoration-thickness: 1px;
-            white-space: nowrap;
-            background: none;
-            border: none;
-            padding: 0;
-            cursor: pointer;
-            transition: opacity 0.25s ease;
-            outline: none;
-            pointer-events: auto;
-        }
-
-        .nav-link[hidden] {
-            display: none;
-        }
-
-        .nav-link:hover,
-        .nav-link:focus,
-        .nav-link:focus-visible {
-            opacity: 0.7;
-            outline: none;
+        /* Mobiel en touch: geen tekst onderin */
+        @media (max-width: 899px), (pointer: coarse) {
+            .bottom {
+                display: none;
+            }
         }
 
         @media (max-width: 899px) {
@@ -252,11 +230,6 @@
 
             .title span {
                 display: block;
-            }
-
-            .status,
-            .nav-link {
-                font-size: 1rem;
             }
         }
     </style>
@@ -285,14 +258,13 @@
 
     <div class="bottom">
         <div class="status" id="status" aria-live="polite"></div>
-        <button type="button" class="nav-link" id="bury" hidden>bury again</button>
     </div>
 
     <script>
         (function () {
             'use strict';
 
-            var COUNT = 10;
+            var COUNT = 8;
             var DELAY = 900;       // milliseconden stilhouden voor het graven begint
             var GROW = 0.05;       // hoe snel het gat groeit (pixels per milliseconde)
             var BONE_SCALE = 0.8;  // botgrootte (1 = eerdere versie)
@@ -312,7 +284,6 @@
             var marks = document.getElementById('marks');
             var title = document.getElementById('title');
             var statusEl = document.getElementById('status');
-            var buryBtn = document.getElementById('bury');
 
             var TAU = Math.PI * 2;
             var W = 0, H = 0, s = 1, maxR = 45, lastW = 0, lastH = 0;
@@ -323,7 +294,6 @@
             var down = false;
             var started = false;
             var needCheck = false, lastCheck = 0, fxDirty = false, lastT = 0;
-            var isTouch = window.matchMedia('(pointer: coarse)').matches;
 
             function two(n) { return (n < 10 ? '0' : '') + n; }
             function clampByte(v) { return v < 0 ? 0 : v > 255 ? 255 : v | 0; }
@@ -355,10 +325,6 @@
                 var list = [];
                 bones.forEach(function (b, i) { if (b.state === 2) list.push(i); });
                 try { localStorage.setItem(STORE, JSON.stringify(list)); } catch (err) {}
-            }
-
-            function clearFound() {
-                try { localStorage.removeItem(STORE); } catch (err) {}
             }
 
             /* ---------- Botjes aanmaken ---------- */
@@ -516,11 +482,12 @@
                 var mobile = W < 900;
                 var tr = title.getBoundingClientRect();
                 var x0 = W * 0.04, x1 = W * 0.96;
-                var cols = mobile ? 2 : 5;
+                var cols = mobile ? 2 : 4;
                 var rng = mulberry32(11);
 
-                band(bones.slice(0, 5), x0, 28, x1, tr.top - 14, cols, rng, mobile);
-                band(bones.slice(5), x0, tr.bottom + 14, x1, H - 62, cols, rng, mobile);
+                // 4 botjes boven de titel en 4 eronder
+                band(bones.slice(0, 4), x0, 28, x1, tr.top - 14, cols, rng, mobile);
+                band(bones.slice(4), x0, tr.bottom + 14, x1, H - 62, cols, rng, mobile);
 
                 // Het gat is overal even groot als het gat dat een bot vrijmaakt
                 var sum = 0;
@@ -719,18 +686,10 @@
                 updateStatus(found);
             }
 
-            // Teller tot 10/10, daarna verdwijnt de teller en komt "bury again" op dezelfde plek
+            // Alleen zichtbaar op desktop (op mobiel is het onderste blok verborgen)
             function updateStatus(found) {
-                if (found >= COUNT) {
-                    statusEl.hidden = true;
-                    statusEl.textContent = '';
-                    buryBtn.hidden = false;
-                    return;
-                }
-                buryBtn.hidden = true;
-                statusEl.hidden = false;
                 if (!started && found === 0) {
-                    statusEl.textContent = isTouch ? 'Press and hold to dig' : 'Hold still to dig';
+                    statusEl.textContent = 'Hold still to dig';
                 } else {
                     statusEl.textContent = found + ' / ' + COUNT + ' bones found';
                 }
@@ -807,7 +766,7 @@
 
             function onBone(e) {
                 var t = e.target;
-                return !!(t && t.closest && t.closest('.bone.revealed, .nav-link'));
+                return !!(t && t.closest && t.closest('.bone.revealed'));
             }
 
             function startDwell(x, y) {
@@ -867,18 +826,6 @@
             document.documentElement.addEventListener('mouseleave', function () {
                 ptr.active = false;
                 updateMarks(null, null);
-            });
-
-            buryBtn.addEventListener('click', function () {
-                clearFound();
-                paintSurface();
-                particles = [];
-                ptr.active = false;
-                down = false;
-                started = false;
-                resetBones();
-                fctx.clearRect(0, 0, W, H);
-                checkAll();
             });
 
             var resizeTimer = 0;
