@@ -28,6 +28,15 @@
             --edge: clamp(0.8rem, 2vw, 1.5rem);
         }
 
+        /* Cursor: neonroze hondenpoot (zelfde als de andere edities) */
+        html,
+        body,
+        a,
+        button,
+        #fur {
+            cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 100 100'%3E%3Cg fill='%23ff2fa8'%3E%3Cpath d='M50 44 C28 44 10 64 10 80 C10 93 22 99 36 97 C44 96 56 96 64 97 C78 99 90 93 90 80 C90 64 72 44 50 44 Z'/%3E%3Cellipse cx='10' cy='38' rx='7.5' ry='10' transform='rotate(-25 10 38)'/%3E%3Cellipse cx='32' cy='16' rx='8.5' ry='12' transform='rotate(-8 32 16)'/%3E%3Cellipse cx='68' cy='16' rx='8.5' ry='12' transform='rotate(8 68 16)'/%3E%3Cellipse cx='90' cy='38' rx='7.5' ry='10' transform='rotate(25 90 38)'/%3E%3C/g%3E%3C/svg%3E") 16 16, auto;
+        }
+
         html,
         body {
             height: 100%;
@@ -48,38 +57,12 @@
             height: 100%;
             display: block;
             touch-action: none;
-            cursor: crosshair;
             -webkit-user-select: none;
             user-select: none;
             z-index: 1;
         }
 
-        /* Hint: even groot als het grote woord bovenin editie 03 */
-        .hint {
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            width: 92vw;
-            font-size: 14vh;
-            line-height: 0.85;
-            letter-spacing: -0.05em;
-            text-transform: uppercase;
-            text-align: center;
-            pointer-events: none;
-            transition: opacity 0.6s ease;
-            z-index: 2;
-        }
-
-        .hint.hide {
-            opacity: 0;
-        }
-
-        .hint .touch {
-            display: none;
-        }
-
-        /* Onderin: percentage precies in het midden, "again" onderlijnd */
+        /* Onderin: "again" onderlijnd, precies in het midden (alleen als de hond er is) */
         .center {
             position: fixed;
             bottom: clamp(0.8rem, 2vw, 1.5rem);
@@ -94,11 +77,6 @@
             pointer-events: none;
         }
 
-        .meter {
-            color: var(--brown);
-            text-shadow: 0 0 6px rgba(243, 231, 207, 0.95), 0 0 2px rgba(243, 231, 207, 0.95);
-        }
-
         .again {
             display: none;
             font-family: inherit;
@@ -111,7 +89,6 @@
             background: none;
             border: none;
             padding: 0;
-            cursor: pointer;
             outline: none;
             transition: opacity 0.25s ease;
             pointer-events: auto;
@@ -120,10 +97,6 @@
         .again:hover,
         .again:focus-visible {
             opacity: 0.7;
-        }
-
-        .done .meter {
-            display: none;
         }
 
         .done .again {
@@ -182,22 +155,7 @@
             pointer-events: none;
         }
 
-        /* Telefoon / touch: andere lezing van hetzelfde materiaal */
-        @media (max-width: 700px), (pointer: coarse) {
-            .hint .mouse {
-                display: none;
-            }
-
-            .hint .touch {
-                display: inline;
-            }
-        }
-
         @media (max-width: 700px) {
-            .hint {
-                font-size: 22vw;
-            }
-
             .center {
                 font-size: 1rem;
             }
@@ -231,13 +189,7 @@
 
     <canvas id="fur"></canvas>
 
-    <div class="hint" id="hint">
-        <span class="mouse">CLICK AND DRAG TO PET</span>
-        <span class="touch">swipe to pet the dog</span>
-    </div>
-
     <div class="center" id="center">
-        <span class="meter" id="meter">0%</span>
         <button type="button" class="again" id="again">↻ again</button>
     </div>
 
@@ -256,8 +208,6 @@
 
             var canvas = document.getElementById('fur');
             var ctx = canvas.getContext('2d');
-            var hint = document.getElementById('hint');
-            var meter = document.getElementById('meter');
             var again = document.getElementById('again');
 
             var TAU = Math.PI * 2;
@@ -400,11 +350,9 @@
                 mark(x, y, r);
             }
 
-            // Het percentage is eerlijk: 100% pas als alles door jou is bedekt
-            function updateProgress() {
-                var p = covered / TOTAL;
-                meter.textContent = Math.floor(p * 100) + '%';
-                return p;
+            // Klaar pas als alles door jou is bedekt
+            function progress() {
+                return covered / TOTAL;
             }
 
             function buzz() {
@@ -425,7 +373,6 @@
                 try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
                 last = { x: e.clientX, y: e.clientY };
                 vx = 0; vy = 1;
-                hint.classList.add('hide');
                 paint(e.clientX, e.clientY, Math.PI / 2);
                 checkDone();
             });
@@ -456,7 +403,7 @@
             canvas.addEventListener('pointercancel', stop);
 
             function checkDone() {
-                if (updateProgress() >= 1 && !complete) finish();
+                if (progress() >= 1 && !complete) finish();
             }
 
             /* ---------- Afronden: alles is door jou gevuld, nu verschijnt de hond ---------- */
@@ -1091,10 +1038,8 @@
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
                 document.body.classList.remove('done');
-                hint.classList.remove('hide');
                 var el = document.getElementById('err');
                 if (el) el.textContent = '';
-                updateProgress();
             });
 
             /* ---------- Formaat aanpassen ---------- */
@@ -1143,7 +1088,6 @@
             });
 
             resize();
-            updateProgress();
         })();
     </script>
 </body>
