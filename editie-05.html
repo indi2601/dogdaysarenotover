@@ -124,8 +124,8 @@ body {
 (function () {
     'use strict';
 
-    var PX = 30;            // aantal scroll-pixels per opgegeten brokje
-    var MAXD = 120;         // maximale scroll-delta per gebeurtenis (voorkomt gigantische sprongen)
+    var PX = 75;            // aantal scroll-pixels per opgegeten brokje
+    var MAXD = 100;         // maximale scroll-delta per gebeurtenis (voorkomt gigantische sprongen)
     var TAU = Math.PI * 2;
 
     var canvas = document.getElementById('game');
@@ -308,7 +308,8 @@ body {
         S = R * (mobile ? 0.15 : 0.12);
 
         bx = W / 2;
-        by = H / 2 - R * 0.235;
+        // Het bakje loopt van de bovenkant van de rand (-0.62R) tot de onderkant (1.02R): midden = 0.2R
+        by = H / 2 - R * 0.2;
 
         buildSprites();
         if (!pieces.length) makePieces();
