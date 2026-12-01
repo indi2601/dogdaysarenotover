@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Dog Days Are Not Over – Edition 05</title>
 <style>
+@font-face {
+    font-family: 'Neue Haas Grotesk';
+    src: url('https://cdn.jsdelivr.net/npm/fontsource-neue-haas-grotesk@1.0.0/files/neue-haas-grotesk-regular.woff2') format('woff2'),
+         url('https://cdn.jsdelivr.net/npm/fontsource-neue-haas-grotesk@1.0.0/files/neue-haas-grotesk-regular.woff') format('woff');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
 :root {
     --brown: #6b4423;
     --neon: #ff2fa8;
@@ -15,23 +24,30 @@
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
-/* Cursor: neonroze hondenpoot */
-html, body, a {
+/* Cursor: neonroze hondenpoot (zelfde als editie 01) */
+html, body, a, button {
     cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 100 100'%3E%3Cg fill='%23ff2fa8'%3E%3Cpath d='M50 44 C28 44 10 64 10 80 C10 93 22 99 36 97 C44 96 56 96 64 97 C78 99 90 93 90 80 C90 64 72 44 50 44 Z'/%3E%3Cellipse cx='10' cy='38' rx='7.5' ry='10' transform='rotate(-25 10 38)'/%3E%3Cellipse cx='32' cy='16' rx='8.5' ry='12' transform='rotate(-8 32 16)'/%3E%3Cellipse cx='68' cy='16' rx='8.5' ry='12' transform='rotate(8 68 16)'/%3E%3Cellipse cx='90' cy='38' rx='7.5' ry='10' transform='rotate(25 90 38)'/%3E%3C/g%3E%3C/svg%3E") 16 16, auto;
 }
 
-/* De pagina staat vast: er wordt niet gescrold, alleen gegeten */
+/* De pagina scrollt niet: alles is schermvullend en vast */
 html, body {
+    position: fixed;
+    inset: 0;
     width: 100%;
     height: 100%;
     overflow: hidden;
     overscroll-behavior: none;
     touch-action: none;
     background: var(--background);
+}
+
+body {
     color: var(--brown);
+    font-family: 'Neue Haas Grotesk', sans-serif;
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
 }
 
 #game {
@@ -40,8 +56,8 @@ html, body {
     width: 100%;
     height: 100%;
     display: block;
-    pointer-events: none;
     z-index: 1;
+    touch-action: none;
 }
 
 /* Botje rechtsboven: terug naar de index. Begint bruin, wordt bij hover neonroze. */
@@ -78,18 +94,6 @@ html, body {
 .home:hover, .home:focus-visible { transform: rotate(0deg) scale(1.1); }
 .home:hover svg, .home:focus-visible svg { fill: var(--neon); }
 
-#err {
-    position: fixed;
-    top: 4.5rem;
-    left: .5rem;
-    right: .5rem;
-    z-index: 50;
-    font-family: sans-serif;
-    font-size: .75rem;
-    color: #b00020;
-    pointer-events: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
     .home { transition: none; }
 }
@@ -114,87 +118,549 @@ html, body {
     </svg>
 </a>
 
-<canvas id="game" role="img" aria-label="A bowl of dog food. Scroll down over the bowl to eat it."></canvas>
-
-<div id="err"></div>
-
-<script>
-window.addEventListener('error', function (e) {
-    var el = document.getElementById('err');
-    if (el) el.textContent = 'Error: ' + e.message + ' (line ' + e.lineno + ')';
-});
-</script>
+<canvas id="game" aria-label="A bowl of dog food"></canvas>
 
 <script>
 (function () {
     'use strict';
 
-    var PX_PER_PIECE = 14;   // zoveel pixels scrollen eet één brokje
+    var PX = 30;            // aantal scroll-pixels per opgegeten brokje
+    var MAXD = 120;         // maximale scroll-delta per gebeurtenis (voorkomt gigantische sprongen)
     var TAU = Math.PI * 2;
 
     var canvas = document.getElementById('game');
     var ctx = canvas.getContext('2d');
 
-    var W = 0, H = 0, dpr = 1;
-    var R = 200, S = 40;
+    var W = 0, H = 0, dpr = 1, mobile = false;
+    var R = 200, S = 22;
     var bx = 0, by = 0;
 
     var pieces = [], order = [], N = 0;
     var sprites = [];
-    var e = 0, target = 0, lastFloor = 0;   // e = hoeveel brokjes zijn opgegeten (met komma)
-    var fillT = 1;                          // 0 tot 1: de bak vult zich weer
+    var e = 0, lastFloor = 0;      // e = hoeveel brokjes zijn opgegeten (met komma)
     var parts = [], bowlC = [], floorC = [];
     var jolt = 0, lastT = 0, dirty = true;
 
     function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-    function ease(p) { return p * p * (3 - 2 * p); }
 
-    /* ---------- Brokjes: matte, donkerbruine brokken met een dikke zijkant ---------- */
+    /* ---------- Brokjes ---------- */
 
-    var TOP = [
-        ['#8a6238', '#5e3f20'],
-        ['#7d572f', '#553819'],
-        ['#926a3c', '#6a4725']
+    var TONES = [
+        ['#c27f40', '#93562a', '#5f3417'],
+        ['#b06f35', '#82491f', '#512a12'],
+        ['#cc8a47', '#9f6030', '#6b3b1a']
     ];
-    var SIDE = [[88, 58, 30], [52, 31, 13]];
-    var CRUMB = ['#7a542c', '#5e3f20', '#6b4824', '#4b3017'];
+
+    var CRUMB = ['#b9763a', '#93562a', '#a8662f', '#6b3b1a'];
 
     function makeSprite(kind, tone) {
-        var size = Math.ceil(S * 2.6 * dpr);
+        var size = Math.ceil(S * 2.8 * dpr);
         var c = document.createElement('canvas');
         c.width = c.height = size;
         var g = c.getContext('2d');
-        var r = S * dpr * 0.5;
-        var th = [0.3, 0.75, 0.34, 0.28][kind] * r;
-        var cx = size / 2, cy = size / 2 - th / 2;
-        var T = TOP[tone];
+        var cx = size / 2, cy = size / 2, r = S * dpr * 0.5;
+        var T = TONES[tone];
 
-        var seed = kind * 13 + tone * 7 + 5;
-        function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
-
-        // Onregelmatige vorm voor kind 2
-        var n = 10, jit = [];
-        for (var j = 0; j < n; j++) {
-            var rr = 0.88 + rnd() * 0.16;
-            if (Math.cos(j / n * TAU) > 0.7 && rnd() > 0.4) rr *= 0.9;
-            jit.push(rr);
-        }
-
-        function path(dy) {
+        function shape() {
             g.beginPath();
             if (kind === 0) {
-                g.ellipse(cx, cy + dy, r, r * 0.84, 0, 0, TAU);
+                g.ellipse(cx, cy, r, r * 0.94, 0, 0, TAU);
             } else if (kind === 1) {
-                g.ellipse(cx, cy + dy, r * 0.95, r * 0.55, 0, 0, TAU);
-            } else if (kind === 3) {
-                g.ellipse(cx, cy + dy, r * 0.82, r * 0.7, 0, 0, TAU);
+                var pts = [0, 1, 2].map(function (i) {
+                    var a = -Math.PI / 2 + i * TAU / 3;
+                    return [cx + Math.cos(a) * r * 1.15, cy + Math.sin(a) * r * 1.15 + r * 0.12];
+                });
+                var m = function (a, b) { return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+                var m0 = m(pts[0], pts[1]), m1 = m(pts[1], pts[2]), m2 = m(pts[2], pts[0]);
+                g.moveTo(m0[0], m0[1]);
+                g.quadraticCurveTo(pts[1][0], pts[1][1], m1[0], m1[1]);
+                g.quadraticCurveTo(pts[2][0], pts[2][1], m2[0], m2[1]);
+                g.quadraticCurveTo(pts[0][0], pts[0][1], m0[0], m0[1]);
+            } else if (kind === 2) {
+                // botje
+                g.rect(cx - r * 0.85, cy - r * 0.3, r * 1.7, r * 0.6);
+                g.moveTo(cx - r * 0.85 + r * 0.34, cy - r * 0.3);
+                g.arc(cx - r * 0.85, cy - r * 0.3, r * 0.34, 0, TAU);
+                g.moveTo(cx - r * 0.85 + r * 0.34, cy + r * 0.3);
+                g.arc(cx - r * 0.85, cy + r * 0.3, r * 0.34, 0, TAU);
+                g.moveTo(cx + r * 0.85 + r * 0.34, cy - r * 0.3);
+                g.arc(cx + r * 0.85, cy - r * 0.3, r * 0.34, 0, TAU);
+                g.moveTo(cx + r * 0.85 + r * 0.34, cy + r * 0.3);
+                g.arc(cx + r * 0.85, cy + r * 0.3, r * 0.34, 0, TAU);
             } else {
-                var P = [], i;
-                for (i = 0; i < n; i++) {
-                    var a = i / n * TAU;
-                    P.push([cx + Math.cos(a) * r * jit[i], cy + dy + Math.sin(a) * r * 0.84 * jit[i]]);
-                }
-                g.moveTo((P[n - 1][0] + P[0][0]) / 2, (P[n - 1][1] + P[0][1]) / 2);
-                for (i = 0; i < n; i++) {
-                    var q = P[(i + 1) % n];
-                    g.quadraticCurveTo(P[i][0], P[i][1], (P[i][0]
+                // ring
+                g.ellipse(cx, cy, r, r * 0.94, 0, 0, TAU);
+                g.moveTo(cx + r * 0.36, cy);
+                g.ellipse(cx, cy, r * 0.36, r * 0.33, 0, 0, TAU, true);
+            }
+        }
+
+        g.save();
+        g.shadowColor = 'rgba(50,28,10,0.45)';
+        g.shadowBlur = r * 0.35;
+        g.shadowOffsetY = r * 0.18;
+        var grad = g.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r * 1.5);
+        grad.addColorStop(0, T[0]);
+        grad.addColorStop(0.55, T[1]);
+        grad.addColorStop(1, T[2]);
+        g.fillStyle = grad;
+        shape();
+        g.fill();
+        g.restore();
+
+        g.save();
+        shape();
+        g.clip();
+
+        var vol = g.createLinearGradient(0, cy - r, 0, cy + r);
+        vol.addColorStop(0.45, 'rgba(70,38,14,0)');
+        vol.addColorStop(1, 'rgba(70,38,14,0.38)');
+        g.fillStyle = vol;
+        g.fillRect(0, 0, size, size);
+
+        var seed = kind * 11 + tone * 5 + 3;
+        function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+        g.lineCap = 'round';
+        for (var i = 0; i < 16; i++) {
+            var x = cx + (rnd() * 2 - 1) * r * 1.1;
+            var y = cy + (rnd() * 2 - 1) * r * 0.9;
+            var a = rnd() * TAU;
+            var l = r * (0.16 + rnd() * 0.22);
+            g.strokeStyle = rnd() > 0.5 ? 'rgba(240,190,130,0.42)' : 'rgba(70,38,14,0.32)';
+            g.lineWidth = Math.max(0.8, r * 0.05);
+            g.beginPath();
+            g.moveTo(x, y);
+            g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+            g.stroke();
+        }
+
+        var hl = g.createRadialGradient(cx - r * 0.38, cy - r * 0.45, 0, cx - r * 0.38, cy - r * 0.45, r * 0.75);
+        hl.addColorStop(0, 'rgba(255,224,170,0.5)');
+        hl.addColorStop(1, 'rgba(255,224,170,0)');
+        g.fillStyle = hl;
+        g.fillRect(0, 0, size, size);
+        g.restore();
+
+        g.strokeStyle = 'rgba(70,38,14,0.38)';
+        g.lineWidth = Math.max(1, r * 0.05);
+        shape();
+        g.stroke();
+
+        return c;
+    }
+
+    function buildSprites() {
+        sprites = [];
+        for (var k = 0; k < 4; k++) {
+            for (var t = 0; t < 3; t++) sprites.push(makeSprite(k, t));
+        }
+    }
+
+    function makePieces() {
+        pieces = [];
+        var layers = [
+            [120, 0.78, 0.48, 0.02],
+            [90,  0.68, 0.42, 0.08],
+            [60,  0.54, 0.33, 0.15],
+            [34,  0.38, 0.23, 0.22],
+            [14,  0.20, 0.13, 0.29]
+        ];
+        layers.forEach(function (L, k) {
+            for (var i = 0; i < L[0]; i++) {
+                var a = Math.random() * TAU, d = Math.sqrt(Math.random());
+                var lift = L[3] * (1 - d * d);
+                var roll = Math.random();
+                var kind = roll < 0.4 ? 0 : roll < 0.6 ? 1 : roll < 0.8 ? 2 : 3;
+                pieces.push({
+                    x: Math.cos(a) * d * L[1],
+                    y: Math.sin(a) * d * L[2] - lift,
+                    layer: k,
+                    ang: Math.random() * TAU,
+                    sc: 0.92 + Math.random() * 0.25,
+                    sp: kind * 3 + ((Math.random() * 3) | 0),
+                    rank: 0,
+                    crumb: Math.random() < 0.4
+                });
+            }
+        });
+        N = pieces.length;
+
+        order = pieces.slice().sort(function (a, b) {
+            return (b.layer - a.layer) || (Math.random() - 0.5);
+        });
+        order.forEach(function (p, i) { p.rank = i; });
+
+        pieces.sort(function (a, b) { return a.layer - b.layer || a.y - b.y; });
+    }
+
+    /* ---------- Afmetingen: het bakje vult het scherm ---------- */
+
+    function setup() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        mobile = W <= 700;
+
+        // Het bakje beslaat breedte 2R en hoogte ca. 1.6R; kies R zodat het scherm gevuld wordt
+        R = Math.max(90, Math.min(W * 0.48, H / 1.75));
+        S = R * (mobile ? 0.15 : 0.12);
+
+        bx = W / 2;
+        by = H / 2 - R * 0.235;
+
+        buildSprites();
+        if (!pieces.length) makePieces();
+        floorC = [];
+        dirty = true;
+    }
+
+    /* ---------- Kruimels ---------- */
+
+    function spawnCrumbs(p) {
+        var x = bx + p.x * R, y = by + p.y * R;
+        var n = 4 + ((Math.random() * 4) | 0);
+        for (var i = 0; i < n; i++) {
+            var a = Math.random() * TAU;
+            var sp = 1 + Math.random() * 3;
+            parts.push({
+                x: x + (Math.random() - 0.5) * S * 0.6,
+                y: y + (Math.random() - 0.5) * S * 0.4,
+                vx: Math.cos(a) * sp * 1.3,
+                vy: -(2 + Math.random() * 3.8),
+                ty: y + 6 + Math.random() * R * 0.35,
+                s: 1.2 + Math.random() * 2.4,
+                c: CRUMB[(Math.random() * CRUMB.length) | 0],
+                at: Math.floor(e) + 1
+            });
+        }
+    }
+
+    function land(p) {
+        var lx = (p.x - bx) / R, ly = (p.y - by) / R;
+        var ex = lx / 0.84, ey = ly / 0.5;
+        if (ex * ex + ey * ey < 1) {
+            bowlC.push({ x: lx, y: ly, s: p.s / R, c: p.c, at: p.at });
+            if (bowlC.length > 260) bowlC.shift();
+        } else if (Math.random() < 0.75) {
+            floorC.push({ x: lx, y: ly, s: p.s / R, c: p.c, at: p.at });
+            if (floorC.length > 320) floorC.shift();
+        }
+    }
+
+    /* ---------- Tekenen ---------- */
+
+    function drawBowl() {
+        var i, p;
+        var fl = Math.floor(e);
+
+        // Schaduw op de vloer
+        ctx.save();
+        ctx.translate(bx, by + 0.92 * R);
+        ctx.scale(1, 0.22);
+        var sg = ctx.createRadialGradient(0, 0, R * 0.2, 0, 0, R * 1.2);
+        sg.addColorStop(0, 'rgba(107,68,35,0.30)');
+        sg.addColorStop(1, 'rgba(107,68,35,0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(0, 0, R * 1.2, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+
+        // Kruimels op de vloer
+        for (i = 0; i < floorC.length; i++) {
+            p = floorC[i];
+            if (p.at > fl + 1) continue;
+            ctx.fillStyle = p.c;
+            ctx.beginPath();
+            ctx.arc(bx + p.x * R, by + p.y * R, Math.max(1, p.s * R), 0, TAU);
+            ctx.fill();
+        }
+
+        ctx.save();
+        ctx.translate(bx, by - jolt * R * 0.012);
+
+        // Bakje zelf (crème keramiek)
+        var body = new Path2D();
+        body.moveTo(-R, 0);
+        body.bezierCurveTo(-R, 0.5 * R, -0.7 * R, 0.86 * R, -0.52 * R, 0.9 * R);
+        body.bezierCurveTo(-0.3 * R, 1.02 * R, 0.3 * R, 1.02 * R, 0.52 * R, 0.9 * R);
+        body.bezierCurveTo(0.7 * R, 0.86 * R, R, 0.5 * R, R, 0);
+        body.closePath();
+
+        var bg = ctx.createLinearGradient(-R, 0, R, 0);
+        bg.addColorStop(0, '#e6d6b8');
+        bg.addColorStop(0.35, '#faf2e1');
+        bg.addColorStop(0.75, '#e0cfae');
+        bg.addColorStop(1, '#b9a07c');
+        ctx.fillStyle = bg;
+        ctx.fill(body);
+
+        ctx.save();
+        ctx.clip(body);
+        ctx.strokeStyle = '#ff2fa8';
+        ctx.lineWidth = 0.11 * R;
+        ctx.beginPath();
+        ctx.ellipse(0, 0.12 * R, 1.04 * R, 0.66 * R, 0, 0, Math.PI);
+        ctx.stroke();
+        var sh = ctx.createLinearGradient(-R, 0, R, 0);
+        sh.addColorStop(0, 'rgba(255,250,235,0.35)');
+        sh.addColorStop(0.3, 'rgba(255,250,235,0)');
+        sh.addColorStop(0.6, 'rgba(60,35,15,0)');
+        sh.addColorStop(1, 'rgba(60,35,15,0.28)');
+        ctx.fillStyle = sh;
+        ctx.fillRect(-R, 0, 2 * R, 1.1 * R);
+        var vg = ctx.createLinearGradient(0, 0.4 * R, 0, 1.02 * R);
+        vg.addColorStop(0, 'rgba(60,35,15,0)');
+        vg.addColorStop(1, 'rgba(60,35,15,0.28)');
+        ctx.fillStyle = vg;
+        ctx.fillRect(-R, 0, 2 * R, 1.1 * R);
+        ctx.restore();
+
+        ctx.strokeStyle = 'rgba(107,68,35,0.35)';
+        ctx.lineWidth = 2;
+        ctx.stroke(body);
+
+        // Rand
+        var rg = ctx.createLinearGradient(0, -0.62 * R, 0, 0.62 * R);
+        rg.addColorStop(0, '#fbf3e3');
+        rg.addColorStop(0.5, '#efe2c8');
+        rg.addColorStop(1, '#d6c3a0');
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, R, 0.62 * R, 0, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+
+        // Binnenkant
+        var ix = 0.88 * R, iy = 0.54 * R;
+        var ig = ctx.createLinearGradient(0, -iy, 0, iy);
+        ig.addColorStop(0, '#c9b48f');
+        ig.addColorStop(0.35, '#e9dcc0');
+        ig.addColorStop(1, '#f6ecd6');
+        ctx.fillStyle = ig;
+        ctx.beginPath();
+        ctx.ellipse(0, 0.01 * R, ix, iy, 0, 0, TAU);
+        ctx.fill();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(0, 0.01 * R, ix, iy, 0, 0, TAU);
+        ctx.clip();
+
+        ctx.strokeStyle = 'rgba(107,68,35,0.14)';
+        ctx.lineWidth = 0.02 * R;
+        ctx.beginPath();
+        ctx.ellipse(0, 0.1 * R, 0.6 * R, 0.34 * R, 0, 0, TAU);
+        ctx.stroke();
+
+        // Kruimels in de bak
+        for (i = 0; i < bowlC.length; i++) {
+            p = bowlC[i];
+            if (p.at > fl + 1) continue;
+            ctx.fillStyle = p.c;
+            ctx.beginPath();
+            ctx.arc(p.x * R, p.y * R, Math.max(1, p.s * R), 0, TAU);
+            ctx.fill();
+        }
+        for (i = 0; i < pieces.length; i++) {
+            p = pieces[i];
+            if (p.crumb && p.rank < fl) {
+                ctx.fillStyle = 'rgba(166,104,52,0.9)';
+                ctx.beginPath();
+                ctx.arc(p.x * R * 0.96, (p.y + 0.04) * R, Math.max(1, R * 0.006), 0, TAU);
+                ctx.fill();
+            }
+        }
+
+        var wall = ctx.createLinearGradient(0, -iy, 0, iy);
+        wall.addColorStop(0, 'rgba(60,35,15,0.26)');
+        wall.addColorStop(0.35, 'rgba(60,35,15,0)');
+        ctx.fillStyle = wall;
+        ctx.fillRect(-ix, -iy, 2 * ix, 2 * iy);
+        ctx.restore();
+
+        // De brokjes
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(-1.05 * R, -1.3 * R, 2.1 * R, 1.3 * R + 0.01 * R);
+        ctx.ellipse(0, 0.01 * R, ix, iy, 0, 0, TAU);
+        ctx.clip();
+
+        for (i = 0; i < pieces.length; i++) {
+            p = pieces[i];
+            if (p.rank < fl) continue;
+            var f = (p.rank === fl) ? (e - fl) : 0;
+            var sp = sprites[p.sp];
+            var ds = sp.width / dpr * p.sc * (1 - f * 0.85);
+            ctx.save();
+            ctx.globalAlpha = 1 - f * 0.9;
+            ctx.translate(p.x * R, p.y * R - f * S * 0.7);
+            ctx.rotate(p.ang + f * 0.8);
+            ctx.drawImage(sp, -ds / 2, -ds / 2, ds, ds);
+            ctx.restore();
+        }
+        ctx.restore();
+
+        ctx.restore();
+    }
+
+    function draw() {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        drawBowl();
+
+        for (var i = 0; i < parts.length; i++) {
+            var q = parts[i];
+            ctx.fillStyle = q.c;
+            ctx.beginPath();
+            ctx.arc(q.x, q.y, q.s, 0, TAU);
+            ctx.fill();
+        }
+    }
+
+    /* ---------- Lus ---------- */
+
+    function frame(now) {
+        requestAnimationFrame(frame);
+        var dt = Math.min(0.05, (now - (lastT || now)) / 1000);
+        lastT = now;
+
+        // Nieuwe happen: kruimels en schudden
+        var fl = Math.floor(e);
+        if (fl > lastFloor) {
+            var from = Math.max(lastFloor, fl - 8);
+            for (var r = from; r < fl; r++) {
+                if (order[r]) spawnCrumbs(order[r]);
+            }
+            jolt = 1;
+        }
+        if (fl !== lastFloor) lastFloor = fl;
+
+        // Kruimels vallen
+        for (var i = parts.length - 1; i >= 0; i--) {
+            var p = parts[i];
+            p.vy += 0.32 * dt * 60;
+            p.x += p.vx * dt * 60;
+            p.y += p.vy * dt * 60;
+            p.vx *= Math.pow(0.985, dt * 60);
+            if (p.vy > 0 && p.y >= p.ty) {
+                land(p);
+                parts.splice(i, 1);
+            }
+        }
+
+        jolt *= Math.pow(0.82, dt * 60);
+        if (jolt < 0.01) jolt = 0;
+
+        if (dirty || parts.length || jolt) {
+            draw();
+            dirty = false;
+        }
+    }
+
+    /* ---------- Invoer: eten gebeurt alleen tijdens echt scrollen over het bakje ---------- */
+
+    function overBowl(x, y) {
+        var dx = (x - bx) / (R * 1.05);
+        var dy = (y - (by + R * 0.25)) / (R * 0.85);
+        return dx * dx + dy * dy <= 1;
+    }
+
+    function eat(deltaPx) {
+        if (deltaPx <= 0 || e >= N) return;
+        e = clamp(e + Math.min(deltaPx, MAXD) / PX, 0, N);
+        dirty = true;
+    }
+
+    // Muis / trackpad: alleen naar beneden scrollen eet, en alleen boven het bakje
+    window.addEventListener('wheel', function (ev) {
+        ev.preventDefault();
+        if (!overBowl(ev.clientX, ev.clientY)) return;
+        var d = ev.deltaY;
+        if (ev.deltaMode === 1) d *= 16;
+        else if (ev.deltaMode === 2) d *= H;
+        eat(d);
+    }, { passive: false });
+
+    // Touch: omhoog vegen (= naar beneden scrollen) eet, alleen als de vinger op het bakje begon
+    var touchY = 0, touchOn = false;
+
+    window.addEventListener('touchstart', function (ev) {
+        var t = ev.touches[0];
+        touchOn = overBowl(t.clientX, t.clientY);
+        touchY = t.clientY;
+    }, { passive: true });
+
+    window.addEventListener('touchmove', function (ev) {
+        ev.preventDefault();
+        var t = ev.touches[0];
+        var dy = touchY - t.clientY;
+        touchY = t.clientY;
+        if (!touchOn) return;
+        eat(dy);
+    }, { passive: false });
+
+    window.addEventListener('touchend', function () { touchOn = false; }, { passive: true });
+
+    // Toetsenbord scrollen blokkeren (spatie, pijltjes, pagina omhoog/omlaag)
+    window.addEventListener('keydown', function (ev) {
+        if ([' ', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].indexOf(ev.key) !== -1) {
+            ev.preventDefault();
+        }
+    });
+
+    /* ---------- Opnieuw vullen bij dubbelklik / dubbeltik als alles op is ---------- */
+
+    function refill() {
+        pieces = [];
+        makePieces();
+        e = 0;
+        lastFloor = 0;
+        parts = [];
+        bowlC = [];
+        floorC = [];
+        jolt = 0;
+        dirty = true;
+    }
+
+    var lastTap = 0, lastTapX = 0, lastTapY = 0, downX = 0, downY = 0;
+
+    window.addEventListener('pointerdown', function (ev) {
+        downX = ev.clientX;
+        downY = ev.clientY;
+    });
+
+    window.addEventListener('pointerup', function (ev) {
+        // Telt alleen als het een tik was, geen veeg
+        if (Math.abs(ev.clientX - downX) > 12 || Math.abs(ev.clientY - downY) > 12) return;
+        var now = Date.now();
+        var close = Math.abs(ev.clientX - lastTapX) < 40 && Math.abs(ev.clientY - lastTapY) < 40;
+        if (now - lastTap < 350 && close) {
+            if (e >= N - 0.01) refill();
+            lastTap = 0;
+        } else {
+            lastTap = now;
+            lastTapX = ev.clientX;
+            lastTapY = ev.clientY;
+        }
+    });
+
+    window.addEventListener('dblclick', function (ev) { ev.preventDefault(); });
+    window.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+
+    var resizeTimer = 0;
+    window.addEventListener('resize', function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(setup, 120);
+    });
+
+    /* ---------- Start ---------- */
+
+    setup();
+    requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
