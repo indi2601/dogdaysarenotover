@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Dog Days Are Not Over – Edition 02</title>
 
     <style>
@@ -29,24 +29,34 @@
             --edge: clamp(0.8rem, 2vw, 1.5rem);
         }
 
+        /* Cursor: neonroze hondenpoot (zelfde als editie 01 en 05) */
         html,
         body,
         a,
         .paw {
-            cursor: pointer;
+            cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 100 100'%3E%3Cg fill='%23ff2fa8'%3E%3Cpath d='M50 44 C28 44 10 64 10 80 C10 93 22 99 36 97 C44 96 56 96 64 97 C78 99 90 93 90 80 C90 64 72 44 50 44 Z'/%3E%3Cellipse cx='10' cy='38' rx='7.5' ry='10' transform='rotate(-25 10 38)'/%3E%3Cellipse cx='32' cy='16' rx='8.5' ry='12' transform='rotate(-8 32 16)'/%3E%3Cellipse cx='68' cy='16' rx='8.5' ry='12' transform='rotate(8 68 16)'/%3E%3Cellipse cx='90' cy='38' rx='7.5' ry='10' transform='rotate(25 90 38)'/%3E%3C/g%3E%3C/svg%3E") 16 16, auto;
         }
 
+        /* Nergens scrollen: altijd één vast scherm, op desktop en mobiel */
         html,
         body {
+            position: fixed;
+            inset: 0;
             width: 100%;
-            min-height: 100%;
+            height: 100%;
+            overflow: hidden;
+            overscroll-behavior: none;
+            touch-action: none;
             background: var(--background);
         }
 
         body {
             color: var(--brown);
             font-family: 'Neue Haas Grotesk', sans-serif;
-            position: relative;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
         }
 
         /* Onzichtbare SVG met de pootvorm en de botvorm */
@@ -59,7 +69,9 @@
 
         /* Speelveld: pootjes en foto's worden door het script geplaatst */
         .stage {
-            position: relative;
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
         }
 
         /* Pootje */
@@ -105,6 +117,7 @@
             max-height: 100%;
             width: auto;
             height: auto;
+            -webkit-user-drag: none;
         }
 
         .shot.revealed {
@@ -114,23 +127,6 @@
         @keyframes stepIn {
             from { opacity: 0; }
             to   { opacity: 1; }
-        }
-
-        /* Desktop: geen scroll */
-        @media (min-width: 701px) {
-            html,
-            body {
-                height: 100%;
-                overflow: hidden;
-            }
-
-            .stage {
-                position: absolute;
-                top: 0;
-                bottom: 0;
-                left: 0;
-                right: 0;
-            }
         }
 
         /* Botje rechtsboven: terug naar de index. Begint bruin, wordt bij hover neonroze. */
@@ -234,6 +230,7 @@
                 var img = document.createElement('img');
                 img.src = BASE + file;
                 img.alt = 'Dog ' + (i + 1);
+                img.draggable = false;
                 shot.appendChild(img);
                 stage.appendChild(shot);
                 shots.push(shot);
@@ -277,21 +274,20 @@
             function layout() {
                 var mobile = window.innerWidth <= 700;
                 var W = stage.clientWidth;
+                var H = stage.clientHeight;
                 var i, cx, cy;
 
                 if (mobile) {
-                    // Zigzag van onder naar boven, foto op de plek van het pootje
-                    var S = W * 0.44;
-                    var rowH = W * 0.36;
-                    var pawSize = Math.max(34, W * 0.1);
-                    var padV = S / 2 + 16;
-                    var Hm = (N - 1) * rowH + padV * 2;
-                    stage.style.height = Hm + 'px';
+                    // Zigzag van onder naar boven, alles binnen één scherm
+                    var S = Math.min(W * 0.44, H * 0.11);
+                    var padV = S / 2 + 12;
+                    var rowH = (H - padV * 2) / (N - 1);
+                    var pawSize = Math.max(30, Math.min(W * 0.1, rowH * 0.9));
 
                     for (i = 0; i < N; i++) {
                         var left = (i % 2 === 0);
                         cx = left ? W * 0.27 : W * 0.73;
-                        cy = Hm - padV - rowH * i;
+                        cy = H - padV - rowH * i;
                         place(paws[i], cx, cy, pawSize * 1.5, pawSize * 1.5);
                         paws[i].style.transform = 'rotate(' + (left ? 14 : -14) + 'deg)';
                         place(shots[i], cx, cy, S, S);
@@ -300,9 +296,6 @@
                 }
 
                 // Desktop: diagonaal pad dat helemaal onderin begint
-                stage.style.height = '';
-                var H = stage.clientHeight;
-
                 var box = Math.min(H * 0.2, W * 0.12);
                 var size = Math.max(20, Math.min(30, W * 0.02));
                 var off = Math.min(W, H) * 0.07;
@@ -358,7 +351,38 @@
                 paw.addEventListener('click', function () { reveal(i); });
             });
 
-            document.addEventListener('dblclick', reset);
+            // Touch: met je vinger over de pootjes vegen onthult ze ook
+            function touchReveal(ev) {
+                var t = ev.touches[0];
+                if (!t) return;
+                var el = document.elementFromPoint(t.clientX, t.clientY);
+                var paw = el && el.closest ? el.closest('.paw') : null;
+                if (paw) {
+                    var idx = paws.indexOf(paw);
+                    if (idx !== -1) reveal(idx);
+                }
+            }
+            window.addEventListener('touchstart', touchReveal, { passive: true });
+            window.addEventListener('touchmove', function (ev) {
+                ev.preventDefault();
+                touchReveal(ev);
+            }, { passive: false });
+
+            // Dubbelklik (desktop) of dubbeltik (mobiel) zet alles terug
+            var lastTap = 0, lastX = 0, lastY = 0;
+            window.addEventListener('pointerup', function (ev) {
+                var now = Date.now();
+                var close = Math.abs(ev.clientX - lastX) < 40 && Math.abs(ev.clientY - lastY) < 40;
+                if (now - lastTap < 350 && close) {
+                    reset();
+                    lastTap = 0;
+                } else {
+                    lastTap = now;
+                    lastX = ev.clientX;
+                    lastY = ev.clientY;
+                }
+            });
+            document.addEventListener('dblclick', function (ev) { ev.preventDefault(); });
 
             layout();
 
@@ -367,13 +391,6 @@
                 clearTimeout(t);
                 t = setTimeout(layout, 80);
             });
-
-            // Mobiel: begin onderaan, waar het pad begint
-            if (window.innerWidth <= 700) {
-                window.addEventListener('load', function () {
-                    window.scrollTo(0, document.documentElement.scrollHeight);
-                });
-            }
         })();
     </script>
 </body>
