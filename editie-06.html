@@ -61,8 +61,7 @@ button, a { font: inherit; }
     font-family: 'Neue Haas Grotesk', sans-serif;
 }
 
-/* Filter per tegel: elke tegel krijgt precies bruin (#6b4423) en crème (#f3e7cf) */
-.leaflet-tile {
+.leaflet-tile-pane {
     filter: grayscale(1) sepia(1);
     filter: url(#cream-brown);
 }
@@ -229,20 +228,17 @@ button, a { font: inherit; }
 <!-- Filter: zet de kaart om naar alleen bruin (#6b4423) en crème (#f3e7cf) -->
 <svg class="filters" aria-hidden="true" focusable="false">
     <defs>
-        <filter id="cream-brown" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-            <!-- eerst naar grijs -->
+        <filter id="cream-brown" color-interpolation-filters="sRGB">
             <feColorMatrix type="matrix"
-                values="0.2126 0.7152 0.0722 0 0
-                        0.2126 0.7152 0.0722 0 0
-                        0.2126 0.7152 0.0722 0 0
-                        0      0      0      1 0"/>
-            <!-- contrast: de lichte kaartachtergrond wordt egaal crème, lijnen en tekst worden bruin -->
+                values="0.33 0.59 0.11 0 0
+                        0.33 0.59 0.11 0 0
+                        0.33 0.59 0.11 0 0
+                        0    0    0    1 0"/>
             <feComponentTransfer>
-                <feFuncR type="linear" slope="3.5" intercept="-2.29"/>
-                <feFuncG type="linear" slope="3.5" intercept="-2.29"/>
-                <feFuncB type="linear" slope="3.5" intercept="-2.29"/>
+                <feFuncR type="linear" slope="2" intercept="-0.8"/>
+                <feFuncG type="linear" slope="2" intercept="-0.8"/>
+                <feFuncB type="linear" slope="2" intercept="-0.8"/>
             </feComponentTransfer>
-            <!-- zwart wordt #6b4423, wit wordt #f3e7cf -->
             <feComponentTransfer>
                 <feFuncR type="table" tableValues="0.4196 0.9529"/>
                 <feFuncG type="table" tableValues="0.2667 0.9059"/>
