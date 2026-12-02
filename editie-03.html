@@ -259,32 +259,6 @@
             height: 100%;
         }
 
-        /* Kop: alle regels even groot als de lijst */
-        .top {
-            flex: 0 0 auto;
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-            text-align: left;
-            gap: 0.35rem;
-            padding: var(--edge) var(--edge) 0.9rem;
-            background: var(--cream);
-            color: var(--brown);
-            font-size: clamp(0.7rem, 2.6vh, 2rem);
-            line-height: 1;
-            letter-spacing: 0;
-            font-variant-numeric: tabular-nums;
-            white-space: nowrap;
-        }
-
-        .top-pre {
-            text-transform: uppercase;
-        }
-
-        .top-tag {
-            text-transform: uppercase;
-        }
-
         .stack {
             position: relative;
             flex: 1;
@@ -777,10 +751,6 @@
 
                     app.innerHTML =
                         '<div class="board">' +
-                            '<div class="top">' +
-                                '<div class="top-pre">Your dog wants to</div>' +
-                                '<div class="top-tag" id="r-tag"></div>' +
-                            '</div>' +
                             '<div class="stack" id="stack">' + bands + '</div>' +
                         '</div>';
 
@@ -895,12 +865,6 @@
 
                 function updateLaptop() {
                     var info = nowInfo();
-                    var nx = nextInfo(info);
-
-                    var tag = document.getElementById('r-tag');
-                    if (tag) {
-                        tag.textContent = 'next: ' + nx.word.toLowerCase() + ' in ' + dur(nx.wait);
-                    }
 
                     // Het huidige blok krijgt de nadruk
                     var bands = bandEls();
