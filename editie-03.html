@@ -25,7 +25,6 @@
             --brown: #6b4423;
             --neon: #ff2fa8;
             --cream: #f3e7cf;
-            --bar: 5.4rem;
             --edge: clamp(0.8rem, 2vw, 1.5rem);
             --line: 3px;
         }
@@ -60,10 +59,7 @@
 
         #app {
             position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: var(--bar);
+            inset: 0;
             animation: fadeIn 0.5s ease-out;
         }
 
@@ -86,19 +82,7 @@
         .t-play  { --bg: var(--neon);  --fg: var(--brown); }
         .t-pet   { --bg: var(--neon);  --fg: var(--cream); }
 
-        /* ---------- Onderin: knop altijd onderlijnd en in het midden ---------- */
-
-        .nav-links {
-            position: fixed;
-            bottom: var(--edge);
-            left: 0;
-            right: 0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 20;
-            pointer-events: none;
-        }
+        /* ---------- Knoppen van de editor ---------- */
 
         .nav-link {
             font-family: inherit;
@@ -116,7 +100,6 @@
             padding: 0;
             transition: opacity 0.25s ease;
             outline: none;
-            pointer-events: auto;
         }
 
         .nav-link:hover,
@@ -367,17 +350,6 @@
             filter: invert(1);
         }
 
-        /* Desktop: kleuren lopen tot de onderkant, geen knop onderin */
-        @media (min-width: 900px) {
-            #app {
-                bottom: 0;
-            }
-
-            .nav-links {
-                display: none;
-            }
-        }
-
         /* =========================================================
            EDITOR-PAGINA
            ========================================================= */
@@ -528,10 +500,6 @@
             <button type="button" class="nav-link" id="e-cancel">cancel</button>
         </div>
     </section>
-
-    <nav class="nav-links" aria-label="Rhythm controls">
-        <button type="button" class="nav-link" id="edit">edit rhythm</button>
-    </nav>
 
     <div id="err"></div>
 
@@ -944,7 +912,6 @@
 
                 function closeEditor() { editor.hidden = true; }
 
-                document.getElementById('edit').addEventListener('click', openEditor);
                 document.getElementById('e-cancel').addEventListener('click', closeEditor);
                 document.getElementById('e-add').addEventListener('click', function () {
                     draft.push([720, 'walk']);
