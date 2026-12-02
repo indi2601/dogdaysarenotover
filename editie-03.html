@@ -263,14 +263,23 @@
             flex: 0 0 auto;
             display: flex;
             flex-direction: column;
-            align-items: center;
-            text-align: center;
+            align-items: flex-start;
+            text-align: left;
             padding: var(--edge) var(--edge) 1rem;
             background: var(--cream);
         }
 
+        .top-pre {
+            font-size: clamp(1rem, 2.6vh, 1.8rem);
+            line-height: 1;
+            letter-spacing: 0.01em;
+            text-transform: uppercase;
+            color: var(--brown);
+            margin-bottom: 0.5rem;
+        }
+
         .top-word {
-            font-size: 14vh;
+            font-size: 13vh;
             line-height: 0.85;
             letter-spacing: -0.05em;
             text-transform: uppercase;
@@ -279,12 +288,13 @@
         }
 
         .top-tag {
-            margin-top: 0.6rem;
-            font-size: clamp(1rem, 1.9vw, 1.4rem);
-            line-height: 1.2;
+            margin-top: 0.7rem;
+            font-size: clamp(1.3rem, 3.6vh, 2.6rem);
+            line-height: 1.1;
             text-transform: none;
-            letter-spacing: 0;
+            letter-spacing: -0.01em;
             white-space: nowrap;
+            color: var(--brown);
             font-variant-numeric: tabular-nums;
         }
 
@@ -302,10 +312,10 @@
             flex-basis: 0;
             min-height: 0;
             display: flex;
-            justify-content: center;
+            justify-content: flex-start;
             align-items: center;
             gap: 2rem;
-            padding: 0.08em 0 0;
+            padding: 0.08em 0 0 var(--edge);
             background: var(--bg);
             color: var(--fg);
             font-size: clamp(0.7rem, 2.6vh, 2rem);
@@ -324,11 +334,11 @@
             outline-offset: -4px;
         }
 
-        /* Tijd en woord: twee even brede vakjes, dus de tekst staat precies in het midden */
+        /* Tijd en woord: twee vaste kolommen, links uitgelijnd */
         .band .bt,
         .band .bw {
             width: 12ch;
-            text-align: center;
+            text-align: left;
         }
 
         .band.editing .bt,
@@ -382,29 +392,15 @@
             filter: invert(1);
         }
 
-        /* Tijdbalk: bruin, maar roze als de baan zelf bruin is */
-        .nowline {
-            --nl: var(--brown);
-            position: absolute;
-            left: 0;
-            right: 0;
-            height: 6px;
-            margin-top: -3px;
-            background: var(--nl);
-            pointer-events: none;
-            z-index: 5;
-        }
+        /* Desktop: kleuren lopen tot de onderkant, geen knop onderin */
+        @media (min-width: 900px) {
+            #app {
+                bottom: 0;
+            }
 
-        .nowline::before {
-            content: "";
-            position: absolute;
-            left: var(--edge);
-            top: 50%;
-            width: 16px;
-            height: 16px;
-            margin-top: -8px;
-            border-radius: 50%;
-            background: var(--nl);
+            .nav-links {
+                display: none;
+            }
         }
 
         /* =========================================================
@@ -692,17 +688,6 @@
                     return (BLOCKS[i].from - mins + 1440) % 1440;
                 }
 
-                function nowPercent(info) {
-                    var total = 0, before = 0;
-                    BLOCKS.forEach(function (b, i) {
-                        total += b.w;
-                        if (i < info.idx) before += b.w;
-                    });
-                    var b = BLOCKS[info.idx];
-                    var frac = (info.mins - b.from) / (b.to - b.from);
-                    return (before + frac * b.w) / total * 100;
-                }
-
                 /* ---------- Telefoon ---------- */
 
                 function strip(active) {
@@ -792,12 +777,11 @@
                     app.innerHTML =
                         '<div class="board">' +
                             '<div class="top">' +
+                                '<div class="top-pre">Your dog wants to</div>' +
                                 '<div class="top-word" id="r-word"></div>' +
                                 '<div class="top-tag" id="r-tag"></div>' +
                             '</div>' +
-                            '<div class="stack" id="stack">' + bands +
-                                '<div class="nowline" id="nowline"></div>' +
-                            '</div>' +
+                            '<div class="stack" id="stack">' + bands + '</div>' +
                         '</div>';
 
                     var stack = document.getElementById('stack');
@@ -914,12 +898,6 @@
                     document.getElementById('r-word').textContent = b.word;
                     document.getElementById('r-tag').textContent =
                         'next: ' + nx.word.toLowerCase() + ' in ' + dur(nx.wait);
-
-                    // Tijdbalk: bruin, maar roze als de baan zelf bruin is
-                    var nl = document.getElementById('nowline');
-                    var onBrown = (b.type === 'sleep' || b.type === 'eat');
-                    nl.style.setProperty('--nl', onBrown ? '#ff2fa8' : '#6b4423');
-                    nl.style.top = nowPercent(info).toFixed(3) + '%';
                 }
 
                 /* ---------- Kiezen en bijwerken ---------- */
