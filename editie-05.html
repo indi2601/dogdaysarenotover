@@ -374,17 +374,17 @@ body {
 
     function spawnSparkle() {
         var a = Math.random() * TAU;
-        var d = Math.sqrt(Math.random()) * R * 0.28;
-        var big = Math.random() < 0.15;
+        var d = Math.sqrt(Math.random()) * R * 0.2;
+        var big = Math.random() < 0.08;
         sparkles.push({
             x: hx + Math.cos(a) * d,
             y: hy + Math.sin(a) * d,
-            s: R * (big ? 0.14 + Math.random() * 0.06 : 0.04 + Math.random() * 0.07),
+            s: R * (big ? 0.08 + Math.random() * 0.03 : 0.025 + Math.random() * 0.04),
             life: 0,
-            max: 0.5 + Math.random() * 0.6,
+            max: 0.45 + Math.random() * 0.45,
             rot: (Math.random() - 0.5) * 0.4
         });
-        if (sparkles.length > 70) sparkles.shift();
+        if (sparkles.length > 30) sparkles.shift();
     }
 
     function drawSparkle(q) {
@@ -394,11 +394,11 @@ body {
         ctx.save();
         ctx.translate(q.x, q.y);
         ctx.rotate(q.rot);
-        ctx.globalAlpha = clamp(k, 0, 1);
+        ctx.globalAlpha = clamp(k, 0, 1) * 0.9;
 
         // Stralen: 4 lange, 4 korte
-        ctx.shadowColor = 'rgba(255,47,168,0.55)';
-        ctx.shadowBlur = Math.max(2, s * 0.45);
+        ctx.shadowColor = 'rgba(255,47,168,0.35)';
+        ctx.shadowBlur = Math.max(2, s * 0.3);
         ctx.fillStyle = '#ffffff';
         for (var i = 0; i < 8; i++) {
             var len = (i % 2 === 0) ? s : s * 0.55;
@@ -653,7 +653,7 @@ body {
 
         // Glinsters: alleen als het bakje leeg is en je eroverheen beweegt
         if (isEmpty() && hovering && overBowl(hx, hy)) {
-            spawnAcc += dt * 16;
+            spawnAcc += dt * 6;
             while (spawnAcc >= 1) {
                 spawnAcc -= 1;
                 spawnSparkle();
