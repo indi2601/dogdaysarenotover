@@ -439,7 +439,7 @@ body {
     function drawBowl() {
         var i, p;
         var fl = Math.floor(e);
-        // 0 = nog brokjes, 1 = helemaal leeg en schoon (faded tijdens het laatste brokje)
+        // 0 = nog brokjes, 1 = helemaal leeg en schoon (kruimels faden tijdens het laatste brokje)
         var w = clamp(e - (N - 1), 0, 1);
 
         // Schaduw op de vloer
@@ -575,14 +575,6 @@ body {
         wall.addColorStop(0.35, 'rgba(60,35,15,0)');
         ctx.fillStyle = wall;
         ctx.fillRect(-ix, -iy, 2 * ix, 2 * iy);
-
-        // Helemaal leeg: de binnenkant is spierwit
-        if (w > 0) {
-            ctx.globalAlpha = w;
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(-ix, -iy, 2 * ix, 2 * iy);
-            ctx.globalAlpha = 1;
-        }
         ctx.restore();
 
         // De brokjes
