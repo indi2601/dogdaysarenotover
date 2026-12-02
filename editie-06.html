@@ -122,25 +122,6 @@ button, a { font: inherit; }
 
 .leaflet-marker-icon:focus { outline: none; }
 
-/* ---------- Hint bovenin, in het midden ---------- */
-
-.hint {
-    position: fixed;
-    top: var(--edge);
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 1100;
-    pointer-events: none;
-    font-size: clamp(.8rem, 1.5vw, 1.05rem);
-    line-height: 1.2;
-    white-space: nowrap;
-    color: var(--brown);
-    text-shadow: 0 0 6px var(--cream), 0 0 3px var(--cream), 0 0 2px var(--cream);
-    transition: opacity .4s ease;
-}
-
-.hint.hide { opacity: 0; }
-
 /* ---------- Schermvullend roze beeld met naam en adres ---------- */
 
 .overlay {
@@ -215,10 +196,6 @@ button, a { font: inherit; }
 .home:hover, .home:focus-visible { transform: rotate(0deg) scale(1.1); }
 .home:hover svg, .home:focus-visible svg { fill: var(--neon); }
 
-@media (max-width: 700px) {
-    .hint { font-size: 1rem; }
-}
-
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; }
 }
@@ -267,8 +244,6 @@ button, a { font: inherit; }
 </a>
 
 <div id="map" aria-label="Map of dog off-leash areas in Ghent"></div>
-
-<div class="hint" id="hint"></div>
 
 <div class="overlay" id="overlay" aria-live="polite" aria-hidden="true">
     <h2 id="o-name"></h2>
@@ -344,18 +319,15 @@ button, a { font: inherit; }
 
     const $ = id => document.getElementById(id);
     const overlay = $("overlay");
-    const hint = $("hint");
     const canHover = window.matchMedia("(hover: hover)").matches;
 
     if (!canHover) document.body.classList.add("touch");
-    hint.textContent = canHover ? "hover over a dot" : "tap a dot";
 
     function show(place) {
         $("o-name").textContent = place.name;
         $("o-address").textContent = place.address;
         overlay.classList.add("on");
         overlay.setAttribute("aria-hidden", "false");
-        hint.classList.add("hide");
     }
 
     function hide() {
