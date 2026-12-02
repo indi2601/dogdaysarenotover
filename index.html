@@ -195,7 +195,7 @@
             display: block;
         }
 
-        /* ---------- Onderin (alleen desktop): hint en teller ---------- */
+        /* ---------- Onderin (alleen desktop): hint ---------- */
 
         .bottom {
             position: fixed;
@@ -439,7 +439,15 @@
 
             /* ---------- Opmaak ---------- */
 
-            function band(list, x0, y0, x1, y1, cols, rng, mobile) {
+            // Maximale botbreedte die in een band past
+            function fitWidth(n, y0, y1, x0, x1, cols) {
+                var rows = Math.ceil(n / cols);
+                var cw = (x1 - x0) / cols;
+                var ch = Math.max(40, (y1 - y0) / rows);
+                return Math.min(cw * 0.78, ch * 1.2) * BONE_SCALE;
+            }
+
+            function band(list, x0, y0, x1, y1, cols, rng, mobile, fixedW) {
                 var n = list.length;
                 var rows = Math.ceil(n / cols);
                 var cw = (x1 - x0) / cols;
@@ -449,7 +457,7 @@
                     var r = Math.floor(i / cols), c = i % cols;
                     var inRow = Math.min(cols, n - r * cols);
                     var off = (cols - inRow) * cw / 2;
-                    var w = Math.min(cw * 0.78, ch * 1.2) * BONE_SCALE;
+                    var w = fixedW;
                     var h = w * 0.4;
                     var jx = (cw - w) / 2 * 0.5 * (rng() * 2 - 1);
                     var jy = (ch - h) / 2 * 0.3 * (rng() * 2 - 1);
@@ -485,9 +493,20 @@
                 var cols = mobile ? 2 : 4;
                 var rng = mulberry32(11);
 
-                // 4 botjes boven de titel en 4 eronder
-                band(bones.slice(0, 4), x0, 28, x1, tr.top - 14, cols, rng, mobile);
-                band(bones.slice(4), x0, tr.bottom + 14, x1, H - 62, cols, rng, mobile);
+                var topY0 = 28, topY1 = tr.top - 14;
+                var botY0 = tr.bottom + 14, botY1 = H - 62;
+
+                var topList = bones.slice(0, 4);
+                var botList = bones.slice(4);
+
+                // Alle 8 botjes even groot: de maat van de krapste band
+                var bw = Math.min(
+                    fitWidth(topList.length, topY0, topY1, x0, x1, cols),
+                    fitWidth(botList.length, botY0, botY1, x0, x1, cols)
+                );
+
+                band(topList, x0, topY0, x1, topY1, cols, rng, mobile, bw);
+                band(botList, x0, botY0, x1, botY1, cols, rng, mobile, bw);
 
                 // Het gat is overal even groot als het gat dat een bot vrijmaakt
                 var sum = 0;
@@ -686,12 +705,12 @@
                 updateStatus(found);
             }
 
-            // Alleen zichtbaar op desktop (op mobiel is het onderste blok verborgen)
+            // Alleen een hintje voordat je begint (op mobiel is het onderste blok verborgen)
             function updateStatus(found) {
                 if (!started && found === 0) {
                     statusEl.textContent = 'Hold still to dig';
                 } else {
-                    statusEl.textContent = found + ' / ' + COUNT + ' bones found';
+                    statusEl.textContent = '';
                 }
             }
 
