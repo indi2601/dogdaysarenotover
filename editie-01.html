@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Dog Days Are Not Over – Edition 01</title>
 
     <style>
@@ -41,24 +41,26 @@
             width: 100%;
             height: 100%;
             background-color: var(--cream);
+            overflow: hidden;
+            overscroll-behavior: none;
+            touch-action: none;
         }
 
         body {
-            overflow-x: hidden;
-            overflow-y: auto;
-            scrollbar-width: none;
+            height: 100vh;
+            height: 100dvh;
             color: var(--brown);
             padding: var(--edge);
             font-family: 'Neue Haas Grotesk', sans-serif;
-        }
-
-        body::-webkit-scrollbar {
-            display: none;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
         }
 
         main {
             width: 100%;
-            min-height: 100%;
+            height: 100%;
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -82,7 +84,7 @@
 
         /* Rassen: even groot als de koppen van editie 03 en 04 */
         .breed {
-            font-size: 14vh;
+            font-size: var(--fs, 14vh);
             line-height: 0.85;
             letter-spacing: -0.05em;
             text-transform: uppercase;
@@ -91,6 +93,8 @@
             font-weight: 400;
             display: inline-block;
             max-width: 100%;
+            white-space: nowrap;
+            transform-origin: 50% 100%;
             padding: clamp(0.15rem, 0.8vh, 0.6rem) clamp(0.3rem, 1vw, 0.9rem);
             border: none;
             outline: none;
@@ -188,8 +192,13 @@
         }
 
         @media (max-width: 700px) {
+            body {
+                /* ruimte voor het botje rechtsboven */
+                padding-top: calc(var(--edge) + 40px);
+            }
+
             .breed {
-                font-size: 22vw;
+                font-size: var(--fs, 22vw);
             }
 
             .woof {
@@ -228,7 +237,7 @@
     </a>
 
     <main>
-        <div class="breeds-list">
+        <div class="breeds-list" id="list">
 
             <div class="breed-group">
                 <span class="breed" tabindex="0"
@@ -274,19 +283,73 @@
     <script>
         (function () {
             var layer = document.getElementById('barks');
-            var breeds = document.querySelectorAll('.breed');
+            var list = document.getElementById('list');
+            var breeds = Array.prototype.slice.call(document.querySelectorAll('.breed'));
 
             var MAX_BARKS = 20;
 
             // Size in vw for each loudness level, from 1 to 8
             var SIZES = [0.9, 1.3, 1.9, 2.8, 4.2, 6.5, 10, 15];
 
+            var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
             var active = [];
             var lastX = 0;
             var lastY = 0;
             var step = 70;
+            var cur = null;
+            var leaveTimer = 0;
 
-            function spawn(text, level, x, y) {
+            /* ---------- Op mobiel: alles past op één scherm ---------- */
+
+            function fits(avail) {
+                if (list.getBoundingClientRect().height > avail) return false;
+                for (var i = 0; i < breeds.length; i++) {
+                    if (breeds[i].scrollWidth > breeds[i].clientWidth + 1) return false;
+                }
+                return true;
+            }
+
+            function fit() {
+                if (window.innerWidth > 700) {
+                    list.style.removeProperty('--fs');
+                    breeds.forEach(function (b) { b.style.removeProperty('font-size'); });
+                    document.documentElement.style.removeProperty('--fs');
+                    return;
+                }
+
+                var cs = getComputedStyle(document.body);
+                var avail = document.body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+                var lo = 8;
+                var hi = window.innerWidth * 0.22;
+
+                for (var i = 0; i < 14; i++) {
+                    var mid = (lo + hi) / 2;
+                    document.documentElement.style.setProperty('--fs', mid + 'px');
+                    if (fits(avail)) lo = mid; else hi = mid;
+                }
+                document.documentElement.style.setProperty('--fs', lo + 'px');
+            }
+
+            fit();
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(fit);
+            }
+
+            var resizeTimer = 0;
+            window.addEventListener('resize', function () {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(fit, 80);
+            });
+            window.addEventListener('orientationchange', function () {
+                setTimeout(fit, 250);
+            });
+
+            /* ---------- Blaffen ---------- */
+
+            function spawn(b, x, y) {
+                var level = parseInt(b.getAttribute('data-loud'), 10) || 1;
+                var text = b.getAttribute('data-bark');
                 var el = document.createElement('div');
 
                 el.className = 'woof';
@@ -337,41 +400,121 @@
                 }, 450);
             }
 
-            breeds.forEach(function (el) {
-                var text = el.getAttribute('data-bark');
-                var level = parseInt(el.getAttribute('data-loud'), 10) || 1;
+            /* ---------- Wegspringen ---------- */
 
-                el.addEventListener('pointerenter', function (e) {
-                    clearNow();
-                    spawn(text, level, e.clientX, e.clientY);
-                });
+            function hop(b) {
+                if (reduce || !b.animate || b._hopping) return;
+                b._hopping = true;
 
-                el.addEventListener('pointermove', function (e) {
+                var W = window.innerWidth, H = window.innerHeight;
+                var r = b.getBoundingClientRect();
+                var m = 6;
+
+                // Horizontaal: naar de kant met de meeste ruimte (met een beetje toeval)
+                var roomL = Math.max(0, r.left - m);
+                var roomR = Math.max(0, W - m - r.right);
+                var goRight = Math.random() < roomR / ((roomL + roomR) || 1);
+                var room = goRight ? roomR : roomL;
+                var mag = Math.min(room, W * (0.12 + Math.random() * 0.2));
+                var dx = (goRight ? 1 : -1) * mag;
+
+                // Verticaal: een klein stukje omhoog of omlaag
+                var upRoom = Math.max(0, r.top - m);
+                var dnRoom = Math.max(0, H - m - r.bottom);
+                var dy = (Math.random() < 0.5 ? -1 : 1) * H * 0.06 * Math.random();
+                dy = Math.max(-upRoom, Math.min(dnRoom, dy));
+
+                var jump = Math.min(H * 0.14, Math.max(24, r.height * 0.9));
+                var rot = (Math.random() * 2 - 1) * 14;
+
+                var T = function (x, y, rt, sx, sy) {
+                    return 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) rotate(' + rt.toFixed(1) + 'deg) scale(' + sx + ',' + sy + ')';
+                };
+
+                var anim = b.animate([
+                    { transform: T(0, 0, 0, 1, 1), offset: 0, easing: 'ease-out' },
+                    { transform: T(dx * 0.5, dy * 0.5 - jump, rot * 0.5, 0.94, 1.08), offset: 0.14, easing: 'ease-in' },
+                    { transform: T(dx, dy, rot, 1.12, 0.82), offset: 0.26, easing: 'ease-out' },
+                    { transform: T(dx, dy, rot, 1, 1), offset: 0.33 },
+                    { transform: T(dx, dy, rot, 1, 1), offset: 0.74, easing: 'ease-out' },
+                    { transform: T(dx * 0.5, dy * 0.5 - jump, rot * 0.5, 0.94, 1.08), offset: 0.87, easing: 'ease-in' },
+                    { transform: T(0, 0, 0, 1.1, 0.86), offset: 0.96, easing: 'ease-out' },
+                    { transform: T(0, 0, 0, 1, 1), offset: 1 }
+                ], { duration: 2400 });
+
+                var done = function () { b._hopping = false; };
+                anim.onfinish = done;
+                anim.oncancel = done;
+            }
+
+            /* ---------- Invoer: muis, vinger en toetsenbord ---------- */
+
+            function breedAt(x, y) {
+                var t = document.elementFromPoint(x, y);
+                return t && t.closest ? t.closest('.breed') : null;
+            }
+
+            function enter(b, x, y) {
+                clearTimeout(leaveTimer);
+                cur = b;
+                clearNow();
+                spawn(b, x, y);
+                hop(b);
+            }
+
+            function leave() {
+                cur = null;
+                fadeAll();
+            }
+
+            function onPoint(e) {
+                var b = breedAt(e.clientX, e.clientY);
+
+                if (b !== cur) {
+                    if (cur) leave();
+                    if (b) enter(b, e.clientX, e.clientY);
+                } else if (b) {
                     var dx = e.clientX - lastX;
                     var dy = e.clientY - lastY;
-
                     if (Math.sqrt(dx * dx + dy * dy) >= step) {
-                        spawn(text, level, e.clientX, e.clientY);
+                        spawn(b, e.clientX, e.clientY);
                     }
-                });
+                }
+            }
 
-                el.addEventListener('pointerleave', fadeAll);
+            window.addEventListener('pointerdown', onPoint);
+            window.addEventListener('pointermove', onPoint);
 
-                // Keyboard interaction
+            function lift(e) {
+                if (e.pointerType === 'mouse') return;
+                // Vinger los: de blaf blijft nog even staan en verdwijnt dan
+                clearTimeout(leaveTimer);
+                leaveTimer = setTimeout(function () {
+                    if (cur) leave();
+                }, 700);
+            }
+            window.addEventListener('pointerup', lift);
+            window.addEventListener('pointercancel', lift);
+
+            document.documentElement.addEventListener('mouseleave', function () {
+                if (cur) leave();
+            });
+
+            // Keyboard interaction
+            breeds.forEach(function (el) {
                 el.addEventListener('focus', function () {
                     var r = el.getBoundingClientRect();
 
+                    cur = el;
                     clearNow();
-
-                    spawn(
-                        text,
-                        level,
-                        r.left + r.width / 2,
-                        r.top + r.height / 2
-                    );
+                    spawn(el, r.left + r.width / 2, r.top + r.height / 2);
+                    hop(el);
                 });
 
-                el.addEventListener('blur', fadeAll);
+                el.addEventListener('blur', function () {
+                    if (cur === el) cur = null;
+                    fadeAll();
+                });
             });
         })();
     </script>
