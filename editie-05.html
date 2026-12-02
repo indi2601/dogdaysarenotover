@@ -139,16 +139,19 @@ body {
     var sprites = [];
     var e = 0, lastFloor = 0;      // e = hoeveel brokjes zijn opgegeten (met komma)
     var parts = [], bowlC = [], floorC = [];
+    var sparkles = [], spawnAcc = 0;
+    var hx = 0, hy = 0, hovering = false;
     var jolt = 0, lastT = 0, dirty = true;
 
     function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
     /* ---------- Brokjes ---------- */
 
+    // [licht, midden, donker] – olijfbruine pellets
     var TONES = [
-        ['#c27f40', '#93562a', '#5f3417'],
-        ['#b06f35', '#82491f', '#512a12'],
-        ['#cc8a47', '#9f6030', '#6b3b1a']
+        ['#a67545', '#8a5e33', '#5f3e1f'],
+        ['#9b6b3d', '#7e5530', '#573619'],
+        ['#b0804e', '#946838', '#684422']
     ];
 
     var CRUMB = ['#b9763a', '#93562a', '#a8662f', '#6b3b1a'];
@@ -161,47 +164,44 @@ body {
         var cx = size / 2, cy = size / 2, r = S * dpr * 0.5;
         var T = TONES[tone];
 
+        function rr(x, y, w, h, rad) {
+            g.moveTo(x + rad, y);
+            g.lineTo(x + w - rad, y);
+            g.quadraticCurveTo(x + w, y, x + w, y + rad);
+            g.lineTo(x + w, y + h - rad);
+            g.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+            g.lineTo(x + rad, y + h);
+            g.quadraticCurveTo(x, y + h, x, y + h - rad);
+            g.lineTo(x, y + rad);
+            g.quadraticCurveTo(x, y, x + rad, y);
+            g.closePath();
+        }
+
         function shape() {
             g.beginPath();
             if (kind === 0) {
-                g.ellipse(cx, cy, r, r * 0.94, 0, 0, TAU);
+                // ronde pellet, van boven
+                g.ellipse(cx, cy, r * 1.05, r * 1.0, 0, 0, TAU);
             } else if (kind === 1) {
-                var pts = [0, 1, 2].map(function (i) {
-                    var a = -Math.PI / 2 + i * TAU / 3;
-                    return [cx + Math.cos(a) * r * 1.15, cy + Math.sin(a) * r * 1.15 + r * 0.12];
-                });
-                var m = function (a, b) { return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
-                var m0 = m(pts[0], pts[1]), m1 = m(pts[1], pts[2]), m2 = m(pts[2], pts[0]);
-                g.moveTo(m0[0], m0[1]);
-                g.quadraticCurveTo(pts[1][0], pts[1][1], m1[0], m1[1]);
-                g.quadraticCurveTo(pts[2][0], pts[2][1], m2[0], m2[1]);
-                g.quadraticCurveTo(pts[0][0], pts[0][1], m0[0], m0[1]);
+                // scheef liggende pellet (dikte zichtbaar)
+                rr(cx - r * 0.95, cy - r * 0.7, r * 1.9, r * 1.4, r * 0.45);
             } else if (kind === 2) {
-                // botje
-                g.rect(cx - r * 0.85, cy - r * 0.3, r * 1.7, r * 0.6);
-                g.moveTo(cx - r * 0.85 + r * 0.34, cy - r * 0.3);
-                g.arc(cx - r * 0.85, cy - r * 0.3, r * 0.34, 0, TAU);
-                g.moveTo(cx - r * 0.85 + r * 0.34, cy + r * 0.3);
-                g.arc(cx - r * 0.85, cy + r * 0.3, r * 0.34, 0, TAU);
-                g.moveTo(cx + r * 0.85 + r * 0.34, cy - r * 0.3);
-                g.arc(cx + r * 0.85, cy - r * 0.3, r * 0.34, 0, TAU);
-                g.moveTo(cx + r * 0.85 + r * 0.34, cy + r * 0.3);
-                g.arc(cx + r * 0.85, cy + r * 0.3, r * 0.34, 0, TAU);
+                // iets ovale pellet
+                g.ellipse(cx, cy, r * 1.0, r * 0.88, 0, 0, TAU);
             } else {
-                // ring
-                g.ellipse(cx, cy, r, r * 0.94, 0, 0, TAU);
-                g.moveTo(cx + r * 0.36, cy);
-                g.ellipse(cx, cy, r * 0.36, r * 0.33, 0, 0, TAU, true);
+                // pellet op z'n kant
+                rr(cx - r * 0.9, cy - r * 0.55, r * 1.8, r * 1.1, r * 0.3);
             }
         }
 
+        // Schaduw + basislichaam
         g.save();
         g.shadowColor = 'rgba(50,28,10,0.45)';
         g.shadowBlur = r * 0.35;
         g.shadowOffsetY = r * 0.18;
         var grad = g.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r * 1.5);
-        grad.addColorStop(0, T[0]);
-        grad.addColorStop(0.55, T[1]);
+        grad.addColorStop(0, T[1]);
+        grad.addColorStop(0.6, T[2]);
         grad.addColorStop(1, T[2]);
         g.fillStyle = grad;
         shape();
@@ -212,36 +212,54 @@ body {
         shape();
         g.clip();
 
+        // Bovenvlak van de pellet (iets lichter, met rand)
+        var face = g.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.05, cx, cy, r * 1.1);
+        face.addColorStop(0, T[0]);
+        face.addColorStop(1, T[1]);
+        g.fillStyle = face;
+        g.strokeStyle = 'rgba(55,32,14,0.35)';
+        g.lineWidth = Math.max(1, r * 0.06);
+        g.beginPath();
+        if (kind === 0) {
+            g.ellipse(cx - r * 0.03, cy - r * 0.06, r * 0.86, r * 0.82, 0, 0, TAU);
+        } else if (kind === 1) {
+            g.ellipse(cx, cy - r * 0.22, r * 0.82, r * 0.56, 0, 0, TAU);
+        } else if (kind === 2) {
+            g.ellipse(cx - r * 0.03, cy - r * 0.08, r * 0.84, r * 0.68, 0, 0, TAU);
+        } else {
+            rr(cx - r * 0.82, cy - r * 0.48, r * 1.64, r * 0.62, r * 0.26);
+        }
+        g.fill();
+        g.stroke();
+
+        // Korrelige textuur: kleine stipjes
+        var seed = kind * 11 + tone * 5 + 3;
+        function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+        for (var i = 0; i < 80; i++) {
+            var x = cx + (rnd() * 2 - 1) * r * 1.1;
+            var y = cy + (rnd() * 2 - 1) * r * 0.95;
+            var pr = r * (0.025 + rnd() * 0.05);
+            g.fillStyle = rnd() > 0.5 ? 'rgba(210,165,110,0.6)' : 'rgba(55,32,14,0.5)';
+            g.beginPath();
+            g.arc(x, y, pr, 0, TAU);
+            g.fill();
+        }
+
+        // Zachte schaduw onderaan voor volume
         var vol = g.createLinearGradient(0, cy - r, 0, cy + r);
-        vol.addColorStop(0.45, 'rgba(70,38,14,0)');
-        vol.addColorStop(1, 'rgba(70,38,14,0.38)');
+        vol.addColorStop(0.5, 'rgba(60,34,14,0)');
+        vol.addColorStop(1, 'rgba(60,34,14,0.3)');
         g.fillStyle = vol;
         g.fillRect(0, 0, size, size);
 
-        var seed = kind * 11 + tone * 5 + 3;
-        function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
-        g.lineCap = 'round';
-        for (var i = 0; i < 16; i++) {
-            var x = cx + (rnd() * 2 - 1) * r * 1.1;
-            var y = cy + (rnd() * 2 - 1) * r * 0.9;
-            var a = rnd() * TAU;
-            var l = r * (0.16 + rnd() * 0.22);
-            g.strokeStyle = rnd() > 0.5 ? 'rgba(240,190,130,0.42)' : 'rgba(70,38,14,0.32)';
-            g.lineWidth = Math.max(0.8, r * 0.05);
-            g.beginPath();
-            g.moveTo(x, y);
-            g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
-            g.stroke();
-        }
-
-        var hl = g.createRadialGradient(cx - r * 0.38, cy - r * 0.45, 0, cx - r * 0.38, cy - r * 0.45, r * 0.75);
-        hl.addColorStop(0, 'rgba(255,224,170,0.5)');
-        hl.addColorStop(1, 'rgba(255,224,170,0)');
+        var hl = g.createRadialGradient(cx - r * 0.38, cy - r * 0.45, 0, cx - r * 0.38, cy - r * 0.45, r * 0.7);
+        hl.addColorStop(0, 'rgba(255,225,175,0.28)');
+        hl.addColorStop(1, 'rgba(255,225,175,0)');
         g.fillStyle = hl;
         g.fillRect(0, 0, size, size);
         g.restore();
 
-        g.strokeStyle = 'rgba(70,38,14,0.38)';
+        g.strokeStyle = 'rgba(55,32,14,0.45)';
         g.lineWidth = Math.max(1, r * 0.05);
         shape();
         g.stroke();
@@ -350,11 +368,79 @@ body {
         }
     }
 
+    /* ---------- Glinsters (als het bakje schoon is) ---------- */
+
+    function isEmpty() { return N > 0 && e >= N - 0.001; }
+
+    function spawnSparkle() {
+        var a = Math.random() * TAU;
+        var d = Math.sqrt(Math.random()) * R * 0.28;
+        var big = Math.random() < 0.15;
+        sparkles.push({
+            x: hx + Math.cos(a) * d,
+            y: hy + Math.sin(a) * d,
+            s: R * (big ? 0.14 + Math.random() * 0.06 : 0.04 + Math.random() * 0.07),
+            life: 0,
+            max: 0.5 + Math.random() * 0.6,
+            rot: (Math.random() - 0.5) * 0.4
+        });
+        if (sparkles.length > 70) sparkles.shift();
+    }
+
+    function drawSparkle(q) {
+        var t = q.life / q.max;
+        var k = Math.sin(Math.PI * t);
+        var s = q.s * (0.35 + 0.65 * k);
+        ctx.save();
+        ctx.translate(q.x, q.y);
+        ctx.rotate(q.rot);
+        ctx.globalAlpha = clamp(k, 0, 1);
+
+        // Stralen: 4 lange, 4 korte
+        ctx.shadowColor = 'rgba(255,47,168,0.55)';
+        ctx.shadowBlur = Math.max(2, s * 0.45);
+        ctx.fillStyle = '#ffffff';
+        for (var i = 0; i < 8; i++) {
+            var len = (i % 2 === 0) ? s : s * 0.55;
+            var wd = s * 0.065;
+            ctx.save();
+            ctx.rotate(i * Math.PI / 4);
+            ctx.beginPath();
+            ctx.moveTo(0, -wd);
+            ctx.lineTo(len, 0);
+            ctx.lineTo(0, wd);
+            ctx.closePath();
+            ctx.fill();
+            ctx.rotate(Math.PI);
+            ctx.beginPath();
+            ctx.moveTo(0, -wd);
+            ctx.lineTo(len, 0);
+            ctx.lineTo(0, wd);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Heldere kern
+        ctx.shadowBlur = 0;
+        var cg = ctx.createRadialGradient(0, 0, 0, 0, 0, s * 0.38);
+        cg.addColorStop(0, 'rgba(255,255,255,1)');
+        cg.addColorStop(0.4, 'rgba(255,255,255,0.7)');
+        cg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.arc(0, 0, s * 0.38, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+    }
+
     /* ---------- Tekenen ---------- */
 
     function drawBowl() {
         var i, p;
         var fl = Math.floor(e);
+        // 0 = nog brokjes, 1 = helemaal leeg en schoon (faded tijdens het laatste brokje)
+        var w = clamp(e - (N - 1), 0, 1);
 
         // Schaduw op de vloer
         ctx.save();
@@ -370,13 +456,18 @@ body {
         ctx.restore();
 
         // Kruimels op de vloer
-        for (i = 0; i < floorC.length; i++) {
-            p = floorC[i];
-            if (p.at > fl + 1) continue;
-            ctx.fillStyle = p.c;
-            ctx.beginPath();
-            ctx.arc(bx + p.x * R, by + p.y * R, Math.max(1, p.s * R), 0, TAU);
-            ctx.fill();
+        if (w < 1) {
+            ctx.save();
+            ctx.globalAlpha = 1 - w;
+            for (i = 0; i < floorC.length; i++) {
+                p = floorC[i];
+                if (p.at > fl + 1) continue;
+                ctx.fillStyle = p.c;
+                ctx.beginPath();
+                ctx.arc(bx + p.x * R, by + p.y * R, Math.max(1, p.s * R), 0, TAU);
+                ctx.fill();
+            }
+            ctx.restore();
         }
 
         ctx.save();
@@ -457,22 +548,26 @@ body {
         ctx.stroke();
 
         // Kruimels in de bak
-        for (i = 0; i < bowlC.length; i++) {
-            p = bowlC[i];
-            if (p.at > fl + 1) continue;
-            ctx.fillStyle = p.c;
-            ctx.beginPath();
-            ctx.arc(p.x * R, p.y * R, Math.max(1, p.s * R), 0, TAU);
-            ctx.fill();
-        }
-        for (i = 0; i < pieces.length; i++) {
-            p = pieces[i];
-            if (p.crumb && p.rank < fl) {
-                ctx.fillStyle = 'rgba(166,104,52,0.9)';
+        if (w < 1) {
+            ctx.globalAlpha = 1 - w;
+            for (i = 0; i < bowlC.length; i++) {
+                p = bowlC[i];
+                if (p.at > fl + 1) continue;
+                ctx.fillStyle = p.c;
                 ctx.beginPath();
-                ctx.arc(p.x * R * 0.96, (p.y + 0.04) * R, Math.max(1, R * 0.006), 0, TAU);
+                ctx.arc(p.x * R, p.y * R, Math.max(1, p.s * R), 0, TAU);
                 ctx.fill();
             }
+            for (i = 0; i < pieces.length; i++) {
+                p = pieces[i];
+                if (p.crumb && p.rank < fl) {
+                    ctx.fillStyle = 'rgba(166,104,52,0.9)';
+                    ctx.beginPath();
+                    ctx.arc(p.x * R * 0.96, (p.y + 0.04) * R, Math.max(1, R * 0.006), 0, TAU);
+                    ctx.fill();
+                }
+            }
+            ctx.globalAlpha = 1;
         }
 
         var wall = ctx.createLinearGradient(0, -iy, 0, iy);
@@ -480,6 +575,14 @@ body {
         wall.addColorStop(0.35, 'rgba(60,35,15,0)');
         ctx.fillStyle = wall;
         ctx.fillRect(-ix, -iy, 2 * ix, 2 * iy);
+
+        // Helemaal leeg: de binnenkant is spierwit
+        if (w > 0) {
+            ctx.globalAlpha = w;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(-ix, -iy, 2 * ix, 2 * iy);
+            ctx.globalAlpha = 1;
+        }
         ctx.restore();
 
         // De brokjes
@@ -512,13 +615,17 @@ body {
         ctx.clearRect(0, 0, W, H);
         drawBowl();
 
+        var empty = isEmpty();
         for (var i = 0; i < parts.length; i++) {
+            if (empty) break;
             var q = parts[i];
             ctx.fillStyle = q.c;
             ctx.beginPath();
             ctx.arc(q.x, q.y, q.s, 0, TAU);
             ctx.fill();
         }
+
+        for (var j = 0; j < sparkles.length; j++) drawSparkle(sparkles[j]);
     }
 
     /* ---------- Lus ---------- */
@@ -547,15 +654,30 @@ body {
             p.y += p.vy * dt * 60;
             p.vx *= Math.pow(0.985, dt * 60);
             if (p.vy > 0 && p.y >= p.ty) {
-                land(p);
+                if (!isEmpty()) land(p);
                 parts.splice(i, 1);
             }
+        }
+
+        // Glinsters: alleen als het bakje leeg is en je eroverheen beweegt
+        if (isEmpty() && hovering && overBowl(hx, hy)) {
+            spawnAcc += dt * 16;
+            while (spawnAcc >= 1) {
+                spawnAcc -= 1;
+                spawnSparkle();
+            }
+        } else {
+            spawnAcc = 0;
+        }
+        for (var s = sparkles.length - 1; s >= 0; s--) {
+            sparkles[s].life += dt;
+            if (sparkles[s].life >= sparkles[s].max) sparkles.splice(s, 1);
         }
 
         jolt *= Math.pow(0.82, dt * 60);
         if (jolt < 0.01) jolt = 0;
 
-        if (dirty || parts.length || jolt) {
+        if (dirty || parts.length || jolt || sparkles.length) {
             draw();
             dirty = false;
         }
@@ -578,6 +700,8 @@ body {
     // Muis / trackpad: alleen naar beneden scrollen eet, en alleen boven het bakje
     window.addEventListener('wheel', function (ev) {
         ev.preventDefault();
+        hx = ev.clientX;
+        hy = ev.clientY;
         if (!overBowl(ev.clientX, ev.clientY)) return;
         var d = ev.deltaY;
         if (ev.deltaMode === 1) d *= 16;
@@ -622,18 +746,30 @@ body {
         parts = [];
         bowlC = [];
         floorC = [];
+        sparkles = [];
+        spawnAcc = 0;
         jolt = 0;
         dirty = true;
     }
 
     var lastTap = 0, lastTapX = 0, lastTapY = 0, downX = 0, downY = 0;
 
+    window.addEventListener('pointermove', function (ev) {
+        hx = ev.clientX;
+        hy = ev.clientY;
+        hovering = true;
+    });
+
     window.addEventListener('pointerdown', function (ev) {
         downX = ev.clientX;
         downY = ev.clientY;
+        hx = ev.clientX;
+        hy = ev.clientY;
+        hovering = true;
     });
 
     window.addEventListener('pointerup', function (ev) {
+        if (ev.pointerType && ev.pointerType !== 'mouse') hovering = false;
         // Telt alleen als het een tik was, geen veeg
         if (Math.abs(ev.clientX - downX) > 12 || Math.abs(ev.clientY - downY) > 12) return;
         var now = Date.now();
@@ -647,6 +783,10 @@ body {
             lastTapY = ev.clientY;
         }
     });
+
+    window.addEventListener('pointercancel', function () { hovering = false; });
+    document.documentElement.addEventListener('mouseleave', function () { hovering = false; });
+    window.addEventListener('blur', function () { hovering = false; });
 
     window.addEventListener('dblclick', function (ev) { ev.preventDefault(); });
     window.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
