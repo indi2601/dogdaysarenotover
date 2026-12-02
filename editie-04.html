@@ -62,47 +62,6 @@
             z-index: 1;
         }
 
-        /* Onderin: "again" onderlijnd, precies in het midden (alleen als de hond er is) */
-        .center {
-            position: fixed;
-            bottom: clamp(0.8rem, 2vw, 1.5rem);
-            left: 0;
-            right: 0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 20;
-            font-size: clamp(0.8rem, 1.5vw, 1.05rem);
-            white-space: nowrap;
-            pointer-events: none;
-        }
-
-        .again {
-            display: none;
-            font-family: inherit;
-            font-size: inherit;
-            font-weight: 400;
-            color: var(--neon);
-            text-decoration: underline;
-            text-underline-offset: 0.2em;
-            text-decoration-thickness: 1px;
-            background: none;
-            border: none;
-            padding: 0;
-            outline: none;
-            transition: opacity 0.25s ease;
-            pointer-events: auto;
-        }
-
-        .again:hover,
-        .again:focus-visible {
-            opacity: 0.7;
-        }
-
-        .done .again {
-            display: inline;
-        }
-
         /* Botje rechtsboven: terug naar de index. Begint bruin, wordt bij hover neonroze. */
         .defs {
             position: absolute;
@@ -155,12 +114,6 @@
             pointer-events: none;
         }
 
-        @media (max-width: 700px) {
-            .center {
-                font-size: 1rem;
-            }
-        }
-
         @media (prefers-reduced-motion: reduce) {
             .home {
                 transition: none;
@@ -189,10 +142,6 @@
 
     <canvas id="fur"></canvas>
 
-    <div class="center" id="center">
-        <button type="button" class="again" id="again">↻ again</button>
-    </div>
-
     <div id="err"></div>
 
     <script>
@@ -208,7 +157,6 @@
 
             var canvas = document.getElementById('fur');
             var ctx = canvas.getContext('2d');
-            var again = document.getElementById('again');
 
             var TAU = Math.PI * 2;
             var W = window.innerWidth, H = window.innerHeight, dpr = 1;
@@ -1020,9 +968,9 @@
                 if (!rafId && complete && layers) rafId = requestAnimationFrame(frame);
             }
 
-            /* ---------- Opnieuw ---------- */
+            /* ---------- Opnieuw: twee keer klikken / tikken ---------- */
 
-            again.addEventListener('click', function () {
+            function restart() {
                 complete = false;
                 drawing = false;
                 last = null;
@@ -1040,6 +988,29 @@
                 document.body.classList.remove('done');
                 var el = document.getElementById('err');
                 if (el) el.textContent = '';
+            }
+
+            var lastTap = 0, lastTapX = 0, lastTapY = 0, downX = 0, downY = 0;
+
+            canvas.addEventListener('pointerdown', function (e) {
+                downX = e.clientX;
+                downY = e.clientY;
+            });
+
+            canvas.addEventListener('pointerup', function (e) {
+                if (!complete) return;
+                // Telt alleen als het een klik/tik was, geen veeg
+                if (Math.abs(e.clientX - downX) > 12 || Math.abs(e.clientY - downY) > 12) return;
+                var now = Date.now();
+                var close = Math.abs(e.clientX - lastTapX) < 40 && Math.abs(e.clientY - lastTapY) < 40;
+                if (now - lastTap < 350 && close) {
+                    lastTap = 0;
+                    restart();
+                } else {
+                    lastTap = now;
+                    lastTapX = e.clientX;
+                    lastTapY = e.clientY;
+                }
             });
 
             /* ---------- Formaat aanpassen ---------- */
