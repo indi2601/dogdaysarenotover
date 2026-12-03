@@ -1,32 +1,689 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dog Days Are Not Over — Edition 07</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Dog Days Are Not Over – Edition 08</title>
 <style>
-@font-face { font-family:"Neue Haas Grotesk"; src:url("https://cdn.jsdelivr.net/npm/fontsource-neue-haas-grotesk@1.0.0/files/neue-haas-grotesk-regular.woff2") format("woff2"); }
-:root { --brown:#6b4423; --turquoise:#50F6D8; --pad:clamp(14px,2vw,28px); }
-* { box-sizing:border-box; }
-html,body { width:100%; height:100%; margin:0; overflow:hidden; }
-body { background:#fff; color:var(--brown); font-family:"Neue Haas Grotesk",sans-serif; }
-header { position:fixed; top:var(--pad); left:var(--pad); display:flex; gap:14px; }
-header p { margin:0; font-size:clamp(11px,1.3vw,16px); text-transform:uppercase; letter-spacing:.05em; }
-main { position:absolute; inset:0; display:grid; place-items:center; padding:var(--pad); }
-h1 { margin:0; font-size:clamp(42px,10vw,140px); line-height:.9; letter-spacing:-.07em; font-weight:400; }
-.nav { position:fixed; left:var(--pad); right:var(--pad); bottom:var(--pad); display:flex; justify-content:space-between; }
-.nav a { color:var(--turquoise); text-decoration:none; text-transform:uppercase; font-size:clamp(11px,1.1vw,14px); letter-spacing:.05em; }
-.nav a:hover { opacity:.7; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+    --brown: #6b4423;
+    --neon: #ff2fa8;
+    --cream: #f3e7cf;
+    --edge: clamp(0.8rem, 2vw, 1.5rem);
+}
+
+/* Cursor: neonroze hondenpoot */
+html, body, a, button, canvas {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 100 100'%3E%3Cg fill='%23ff2fa8'%3E%3Cpath d='M50 44 C28 44 10 64 10 80 C10 93 22 99 36 97 C44 96 56 96 64 97 C78 99 90 93 90 80 C90 64 72 44 50 44 Z'/%3E%3Cellipse cx='10' cy='38' rx='7.5' ry='10' transform='rotate(-25 10 38)'/%3E%3Cellipse cx='32' cy='16' rx='8.5' ry='12' transform='rotate(-8 32 16)'/%3E%3Cellipse cx='68' cy='16' rx='8.5' ry='12' transform='rotate(8 68 16)'/%3E%3Cellipse cx='90' cy='38' rx='7.5' ry='10' transform='rotate(25 90 38)'/%3E%3C/g%3E%3C/svg%3E") 16 16, auto;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
+    background: var(--cream);
+    color: var(--brown);
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- Het ei ---------- */
+
+.stage {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.egg {
+    --w: min(92vw, 70vh);
+    position: relative;
+    width: var(--w);
+    aspect-ratio: 4 / 5;
+    font-size: calc(var(--w) / 40);
+    filter: drop-shadow(0 0.7em 0 rgba(107, 68, 35, 0.16));
+}
+
+.shell {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.screen {
+    position: absolute;
+    left: 20%;
+    top: 28%;
+    width: 60%;
+    height: 42%;
+    border-radius: 0.6em;
+    overflow: hidden;
+}
+
+.screen canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: crisp-edges;
+    image-rendering: pixelated;
+}
+
+.btn {
+    position: absolute;
+    width: 12%;
+    aspect-ratio: 1;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--brown);
+    box-shadow: inset 0 0.3em 0 rgba(243, 231, 207, 0.35), 0 0.3em 0 rgba(107, 68, 35, 0.35);
+    outline: none;
+    transition: transform 0.08s ease;
+}
+
+.btn:active { transform: translateY(0.2em); }
+.btn:focus-visible { box-shadow: 0 0 0 3px var(--cream), 0 0 0 6px var(--brown); }
+
+#b-prev { left: 24%; top: 80.2%; }
+#b-ok   { left: 44%; top: 84.8%; }
+#b-next { left: 64%; top: 80.2%; }
+
+/* ---------- Botje rechtsboven: terug naar de index. Begint bruin, wordt bij hover neonroze. ---------- */
+
+.defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+}
+
+.home {
+    position: fixed;
+    top: var(--edge);
+    right: var(--edge);
+    z-index: 30;
+    display: block;
+    width: clamp(52px, 5.5vw, 78px);
+    aspect-ratio: 200 / 80;
+    transform: rotate(-10deg);
+    transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+    outline: none;
+}
+
+.home svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: var(--brown);
+    filter: drop-shadow(0 2px 3px rgba(60, 35, 15, 0.25));
+    transition: fill 0.25s ease;
+}
+
+.home:hover, .home:focus-visible { transform: rotate(0deg) scale(1.1); }
+.home:hover svg, .home:focus-visible svg { fill: var(--neon); }
+
+@media (prefers-reduced-motion: reduce) {
+    .home, .btn { transition: none; }
+}
 </style>
 </head>
 <body>
-<header><p>Edition 07</p><p>Dog Days Are Not Over</p></header>
-<main><h1>Shared<br>Ground</h1></main>
-<nav class="nav">
-  <a href="editie-06.html">← Edition 06</a>
-  <a href="editie-08.html">Edition 08 →</a>
-</nav>
+<svg class="defs" aria-hidden="true" focusable="false">
+    <defs>
+        <g id="bone-shape">
+            <rect x="40" y="26" width="120" height="28"/>
+            <circle cx="34" cy="26" r="19"/>
+            <circle cx="34" cy="54" r="19"/>
+            <circle cx="166" cy="26" r="19"/>
+            <circle cx="166" cy="54" r="19"/>
+        </g>
+    </defs>
+</svg>
+
+<a class="home" href="index.html" aria-label="Back to the index">
+    <svg viewBox="0 0 200 80" aria-hidden="true">
+        <use href="#bone-shape"/>
+    </svg>
+</a>
+
+<main class="stage">
+    <div class="egg">
+        <svg class="shell" viewBox="0 0 400 500" aria-hidden="true">
+            <defs>
+                <clipPath id="eggclip">
+                    <path d="M200 8 C300 8 385 190 385 320 C385 420 305 492 200 492 C95 492 15 420 15 320 C15 190 100 8 200 8 Z"/>
+                </clipPath>
+            </defs>
+            <path d="M200 8 C300 8 385 190 385 320 C385 420 305 492 200 492 C95 492 15 420 15 320 C15 190 100 8 200 8 Z" fill="#ff2fa8"/>
+            <g clip-path="url(#eggclip)" fill="#f3e7cf" opacity="0.4">
+                <path d="M40 150 C110 70 190 30 280 45 C210 75 150 120 105 185 Z"/>
+                <path d="M335 215 C355 300 335 385 275 450 C300 375 302 305 290 235 Z"/>
+                <path d="M50 375 C85 440 150 475 230 485 C165 455 125 420 100 365 Z"/>
+            </g>
+            <rect x="70" y="130" width="260" height="230" rx="22" fill="#6b4423"/>
+        </svg>
+
+        <div class="screen"><canvas id="c" width="64" height="56" aria-label="A dog"></canvas></div>
+
+        <button type="button" class="btn" id="b-prev" aria-label="Previous"></button>
+        <button type="button" class="btn" id="b-ok" aria-label="Select"></button>
+        <button type="button" class="btn" id="b-next" aria-label="Next"></button>
+    </div>
+</main>
+
+<script>
+(function () {
+    'use strict';
+
+    var BROWN = '#6b4423', NEON = '#ff2fa8', CREAM = '#f3e7cf';
+    var TAU = Math.PI * 2;
+    var GW = 64, GH = 56;
+
+    var canvas = document.getElementById('c');
+    var ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    /* ---------- Ritme van editie 3 ---------- */
+
+    var ACTS = ['sleep', 'walk', 'eat', 'pet', 'play'];
+    var DEFAULT = [
+        [0, 'sleep'], [390, 'walk'], [435, 'eat'], [465, 'pet'], [540, 'sleep'],
+        [660, 'walk'], [690, 'play'], [720, 'sleep'], [840, 'pet'], [960, 'walk'],
+        [1005, 'play'], [1035, 'eat'], [1065, 'pet'], [1260, 'walk'], [1305, 'sleep']
+    ];
+    var RKEY = 'dogdays-rhythm-v4';
+    var SKEY = 'dogdays-tama-v1';
+
+    function norm(list) {
+        var s = list.map(function (e) { return [e[0], e[1]]; }).sort(function (a, b) { return a[0] - b[0]; });
+        var out = [];
+        s.forEach(function (e) {
+            if (out.length && out[out.length - 1][0] === e[0]) out[out.length - 1] = e;
+            else out.push(e);
+        });
+        if (!out.length || out[0][0] > 0) out.unshift([0, out.length ? out[out.length - 1][1] : 'sleep']);
+        return out;
+    }
+
+    function loadRhythm() {
+        try {
+            var raw = JSON.parse(localStorage.getItem(RKEY));
+            if (Array.isArray(raw) && raw.length) {
+                var ok = raw.every(function (e) {
+                    return Array.isArray(e) && typeof e[0] === 'number' && e[0] >= 0 && e[0] < 1440 && ACTS.indexOf(e[1]) !== -1;
+                });
+                if (ok) return norm(raw);
+            }
+        } catch (err) {}
+        return norm(DEFAULT);
+    }
+
+    function build(list) {
+        return list.map(function (e, i) {
+            return { from: e[0], to: i + 1 < list.length ? list[i + 1][0] : 1440, type: e[1] };
+        });
+    }
+
+    var BLOCKS = build(loadRhythm());
+    setInterval(function () { BLOCKS = build(loadRhythm()); }, 30000);
+
+    /* ---------- Opslag: wat is al gedaan ---------- */
+
+    var store = (function () {
+        try {
+            var s = JSON.parse(localStorage.getItem(SKEY));
+            if (s && typeof s.first === 'number' && s.done) return s;
+        } catch (err) {}
+        return { first: Date.now(), done: {} };
+    })();
+
+    (function prune() {
+        var n = Date.now();
+        Object.keys(store.done).forEach(function (k) {
+            if (n - store.done[k] > 4 * 86400000) delete store.done[k];
+        });
+        saveStore();
+    })();
+
+    function saveStore() {
+        try { localStorage.setItem(SKEY, JSON.stringify(store)); } catch (err) {}
+    }
+
+    function dayKey(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+
+    function cur() {
+        var d = new Date();
+        var mins = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
+        var idx = 0;
+        for (var i = 0; i < BLOCKS.length; i++) {
+            if (mins >= BLOCKS[i].from && mins < BLOCKS[i].to) { idx = i; break; }
+        }
+        return { mins: mins, block: BLOCKS[idx], key: dayKey(d) + '|' + BLOCKS[idx].from };
+    }
+
+    // Hartjes: hoeveel van de laatste vijf blokken zijn gelukt
+    function hearts(now) {
+        var list = [];
+        for (var back = 0; back <= 2; back++) {
+            var day = new Date(now);
+            day.setHours(0, 0, 0, 0);
+            day.setDate(day.getDate() - back);
+            var dk = dayKey(day), t0 = day.getTime();
+            BLOCKS.forEach(function (b) {
+                if (b.type === 'sleep') return;
+                var start = t0 + b.from * 60000, end = t0 + b.to * 60000;
+                if (start > now) return;
+                var done = !!store.done[dk + '|' + b.from];
+                var missed = !done && end <= now && end > store.first;
+                if (done || missed) list.push({ start: start, done: done });
+            });
+        }
+        list.sort(function (a, b) { return b.start - a.start; });
+        var take = list.slice(0, 5), n = 0;
+        take.forEach(function (x) { if (x.done) n++; });
+        return n + (5 - take.length);
+    }
+
+    /* ---------- Pixels tekenen ---------- */
+
+    var DAY = { bg: CREAM, fg: BROWN, main: BROWN, light: CREAM, pink: NEON };
+    var NIGHT = { bg: BROWN, fg: CREAM, main: CREAM, light: BROWN, pink: NEON };
+    var P = DAY;
+
+    function R(x, y, w, h, c) {
+        ctx.fillStyle = c;
+        ctx.fillRect(Math.round(x), Math.round(y), w, h);
+    }
+    function P1(x, y, c) { R(x, y, 1, 1, c); }
+
+    function E(cx, cy, rx, ry, c) {
+        ctx.fillStyle = c;
+        cx = Math.round(cx); cy = Math.round(cy);
+        for (var y = -ry; y <= ry; y++) {
+            var w = Math.round((rx + 0.4) * Math.sqrt(1 - (y * y) / ((ry + 0.5) * (ry + 0.5))));
+            ctx.fillRect(cx - w, cy + y, 2 * w + 1, 1);
+        }
+    }
+
+    function BM(rows, x, y, c) {
+        ctx.fillStyle = c;
+        for (var j = 0; j < rows.length; j++) {
+            for (var i = 0; i < rows[j].length; i++) {
+                if (rows[j].charAt(i) === '#') ctx.fillRect(x + i, y + j, 1, 1);
+            }
+        }
+    }
+
+    function LN(x0, y0, x1, y1, c) {
+        x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+        var dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+        var dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+        var err = dx + dy;
+        while (true) {
+            P1(x0, y0, c);
+            if (x0 === x1 && y0 === y1) break;
+            var e2 = 2 * err;
+            if (e2 >= dy) { err += dy; x0 += sx; }
+            if (e2 <= dx) { err += dx; y0 += sy; }
+        }
+    }
+
+    var ICON = {
+        sleep: ['..####..', '.###....', '####....', '####....', '####....', '.###..#.', '..#####.', '...###..'],
+        walk:  ['..#..#..', '#.#..#.#', '#......#', '..####..', '.######.', '.######.', '..####..', '........'],
+        eat:   ['..#..#..', '.#.##.#.', '########', '########', '.######.', '..####..', '........', '........'],
+        pet:   ['.##..##.', '########', '########', '########', '.######.', '..####..', '...##...', '........'],
+        play:  ['..####..', '.#....#.', '#..##..#', '#.#..#.#', '#.#..#.#', '#..##..#', '.#....#.', '..####..']
+    };
+    var HEART_ON  = ['.#.#.', '#####', '#####', '.###.', '..#..'];
+    var HEART_OFF = ['.#.#.', '#...#', '#...#', '.#.#.', '..#..'];
+    var ZZ = ['###', '..#', '.#.', '#..', '###'];
+    var IX = [4, 16, 28, 40, 52];
+    var STARS = [[6, 18], [14, 30], [52, 22], [58, 34], [10, 40], [48, 16], [44, 38], [20, 16], [56, 44], [38, 20]];
+
+    /* ---------- De hond (voorkant) ---------- */
+
+    function drawDog(o) {
+        var cx = 32 + (o.sx || 0), by = o.dy || 0, hd = by + (o.hy || 0), hx = cx + (o.hx || 0), ed = o.ed || 0;
+        var M = P.main, L = P.light, K = P.pink;
+
+        // staart
+        if (o.tail) { R(cx + 8, by + 35, 2, 4, M); R(cx + 9, by + 33, 2, 3, M); }
+        else { R(cx + 8, by + 37, 3, 2, M); R(cx + 10, by + 35, 2, 3, M); }
+
+        // lijf
+        E(cx, by + 40, 8, 6, M);
+        if (!o.nobelly) E(cx, by + 42, 4, 3, L);
+        E(cx - 5, by + 45, 3, 2, M);
+        E(cx + 5, by + 45, 3, 2, M);
+        R(cx, by + 45, 1, 2, L);
+
+        // kop en oren
+        E(hx, hd + 29, 11, 9, M);
+        [-1, 1].forEach(function (s) {
+            var ex = hx + s * 11, ey = hd + 31 + ed;
+            E(ex, ey, 4, 8, L);
+            E(ex, ey, 3, 7, M);
+        });
+
+        // halsband
+        R(cx - 6, by + 38, 13, 1, K);
+
+        // snuit en neus
+        E(hx, hd + 33, 6, 4, L);
+        R(hx - 1, hd + 31, 3, 2, M);
+
+        // ogen
+        var ey = hd + 27;
+        [hx - 6, hx + 6].forEach(function (ex) {
+            var k = o.eyes;
+            if (k === 'open' || k === 'sad') {
+                R(ex - 1, ey - 1, 2, 3, L);
+                if (k === 'sad') P1(ex, ey + 3, K);
+            } else if (k === 'happy') {
+                P1(ex - 2, ey + 1, L); P1(ex - 1, ey, L); P1(ex, ey, L); P1(ex + 1, ey + 1, L);
+            } else if (k === 'closed') {
+                R(ex - 2, ey + 1, 4, 1, L);
+            } else if (k === 'blink') {
+                R(ex - 1, ey + 1, 2, 1, L);
+            }
+        });
+
+        // mond
+        var my = hd + 35;
+        if (o.mouth === 'smile') {
+            R(hx - 2, my + 1, 5, 1, M); P1(hx - 3, my, M); P1(hx + 3, my, M);
+            R(hx - 1, my + 2, 3, 2, K);
+        } else if (o.mouth === 'open') {
+            R(hx - 2, my - 1, 5, 3, M); R(hx - 1, my + 1, 3, 1, K);
+        } else if (o.mouth === 'sad') {
+            R(hx - 2, my, 5, 1, M); P1(hx - 3, my + 1, M); P1(hx + 3, my + 1, M);
+        } else {
+            R(hx - 2, my + 1, 5, 1, M);
+        }
+
+        if (o.blush) { R(hx - 9, hd + 30, 2, 1, K); R(hx + 8, hd + 30, 2, 1, K); }
+    }
+
+    function drawBubble(type) {
+        P1(45, 25, P.fg); P1(43, 27, P.fg);
+        E(50, 19, 7, 5, P.fg);
+        E(50, 19, 6, 4, P.bg);
+        BM(ICON[type], 46, 15, P.fg);
+    }
+
+    function floatHearts(a, n) {
+        for (var k = 0; k < n; k++) {
+            var ph = ((a / 1000 * 4) + k * (7 / n)) % 7;
+            var y = Math.round(24 - ph * 1.5);
+            var x = Math.round(20 + ((k * 11) % 24) + Math.sin(a / 300 + k) * 2);
+            if (y >= 14) BM(HEART_ON, x, y, P.pink);
+        }
+    }
+
+    function drawBowl(p) {
+        R(24, 46, 17, 1, P.pink); R(25, 47, 15, 1, P.pink); R(26, 48, 13, 1, P.pink);
+        var K = [[27, 44], [30, 44], [33, 44], [36, 44], [29, 43], [34, 43]];
+        var n = Math.ceil(6 * (1 - p));
+        for (var i = 0; i < n; i++) R(K[i][0], K[i][1], 2, 2, P.light);
+    }
+
+    function drawFloor() {
+        ctx.globalAlpha = 0.4;
+        for (var x = 1; x < 63; x += 2) P1(x, 47, P.fg);
+        ctx.globalAlpha = 1;
+    }
+
+    function drawAwake(now, c, done, m) {
+        var type = anim ? anim.type : null;
+        var a = anim ? now - anim.t0 : 0;
+        var o = { dy: 0, hy: 0, hx: 0, sx: 0, ed: 0, tail: 0, eyes: 'open', mouth: 'flat', blush: false, nobelly: false };
+        var blink = (now % 3400) < 140;
+
+        if (m === 2) {
+            o.dy = (Math.floor(now / 450) % 2) ? -1 : 0;
+            o.tail = Math.floor(now / 180) % 2;
+            o.mouth = 'smile';
+            o.eyes = blink ? 'blink' : 'open';
+        } else if (m === 1) {
+            o.tail = Math.floor(now / 500) % 2;
+            o.eyes = blink ? 'blink' : 'open';
+        } else {
+            o.mouth = 'sad'; o.ed = 3; o.hy = 1;
+            o.eyes = blink ? 'blink' : 'sad';
+        }
+
+        var ballX = 0, ballY = 0;
+
+        if (type === 'eat') {
+            var chew = Math.sin(a / 110);
+            o.hy = 2 + (chew > 0 ? 1 : 0);
+            o.mouth = chew > 0 ? 'open' : 'flat';
+            o.eyes = 'happy';
+            o.tail = Math.floor(a / 150) % 2;
+            o.ed = 0; o.dy = 0; o.nobelly = true;
+        } else if (type === 'walk') {
+            o.sx = Math.round(Math.sin(a / 160));
+            o.dy = (Math.floor(a / 160) % 2) ? -1 : 0;
+            o.tail = Math.floor(a / 120) % 2;
+            o.eyes = 'open'; o.mouth = 'smile'; o.ed = 0;
+        } else if (type === 'pet') {
+            o.eyes = 'happy'; o.mouth = 'smile'; o.blush = true;
+            o.ed = Math.round(Math.sin(a / 90) * 2) + 1;
+            o.hx = Math.round(Math.sin(a / 200));
+            o.tail = Math.floor(a / 100) % 2;
+        } else if (type === 'play') {
+            var t = a / 1000;
+            ballX = 32 + Math.round(17 * Math.sin(t * 2.2));
+            ballY = 44 - Math.round(Math.abs(Math.sin(t * 4.4)) * 22);
+            o.dy = -Math.round(Math.abs(Math.sin(t * 4.4)) * 4);
+            o.sx = Math.round((ballX - 32) * 0.25);
+            o.hx = ballX > 32 ? 1 : -1;
+            o.eyes = 'open'; o.mouth = ballY < 30 ? 'open' : 'smile'; o.ed = 0;
+            o.tail = Math.floor(a / 100) % 2;
+        } else if (type === 'joy') {
+            o.dy = (Math.floor(a / 160) % 2) ? -3 : 0;
+            o.eyes = 'happy'; o.mouth = 'smile'; o.blush = true; o.ed = 0;
+            o.tail = Math.floor(a / 90) % 2;
+        } else if (type === 'no') {
+            o.hx = Math.round(Math.sin(a / 45) * 2);
+            o.eyes = 'open'; o.mouth = 'flat';
+        }
+
+        // achtergrond
+        if (type === 'walk') {
+            var sc = Math.floor(a * 0.02) % 8;
+            for (var x = -8; x < 72; x += 8) R(x - sc, 47, 4, 1, P.fg);
+            for (var k = 0; k < 3; k++) {
+                var tx = Math.round(70 - ((a * 0.018 + k * 38) % 110));
+                if (tx > -8 && tx < 72) { R(tx, 34, 2, 13, P.fg); E(tx + 1, 30, 6, 5, P.pink); }
+            }
+        } else {
+            drawFloor();
+        }
+
+        if (!type && !done) drawBubble(c.block.type);
+
+        drawDog(o);
+
+        // voorgrond
+        if (type === 'eat') drawBowl(Math.min(1, a / anim.dur));
+        if (type === 'walk') LN(32 + (o.sx || 0) + 5, o.dy + 38, 62, 15, P.fg);
+        if (type === 'pet') floatHearts(a, 5);
+        if (type === 'joy') floatHearts(a, 3);
+        if (type === 'play') {
+            E(ballX, ballY, 3, 3, P.pink);
+            P1(ballX - 1, ballY - 1, P.light);
+        }
+    }
+
+    /* ---------- De hond slaapt (donker scherm) ---------- */
+
+    function drawSleep(now) {
+        var M = P.main, L = P.light, K = P.pink;
+        var sx = (anim && anim.type === 'no') ? Math.round(Math.sin((now - anim.t0) / 45)) : 0;
+        ctx.save();
+        ctx.translate(sx, 0);
+
+        STARS.forEach(function (s, i) {
+            if (((Math.floor(now / 700) + i) % 5) !== 0) P1(s[0], s[1], P.fg);
+        });
+        E(9, 22, 4, 4, P.fg);
+        E(11, 21, 3, 3, P.bg);
+
+        drawFloor();
+
+        var b = Math.floor(now / 1000) % 2;
+        E(34, 42 - b, 12, 5 + b, M);
+        R(46, 39 + (Math.floor(now / 900) % 2), 3, 2, M);
+        E(22, 41, 7, 6, M);
+        E(26, 37, 3, 4, L);
+        E(26, 37, 2, 3, M);
+        E(15, 43, 3, 2, L);
+        R(12, 42, 2, 2, M);
+        R(19, 40, 3, 1, L);
+        R(29, 38, 1, 9, K);
+
+        for (var k = 0; k < 3; k++) {
+            var ph = ((now / 1000) + k * 0.9) % 2.7;
+            ctx.globalAlpha = Math.max(0, 1 - ph / 2.7);
+            BM(ZZ, Math.round(31 + k * 4 + ph * 2), Math.round(33 - ph * 6), K);
+        }
+        ctx.globalAlpha = 1;
+        ctx.restore();
+    }
+
+    /* ---------- Interface in het scherm ---------- */
+
+    var sel = 1;
+    var anim = null;
+    var DUR = { eat: 3000, walk: 4500, pet: 2800, play: 3500 };
+
+    (function initSel() {
+        var t = cur().block.type;
+        sel = t === 'sleep' ? 0 : Math.max(0, ACTS.indexOf(t));
+    })();
+
+    function drawUI(c, done, asleep, now) {
+        var need = c.block.type;
+        var blinkOn = (Math.floor(now / 500) % 2) === 0;
+        for (var i = 0; i < ACTS.length; i++) {
+            var type = ACTS[i], x = IX[i], ic = ICON[type];
+            var isCur = type === need;
+            if (isCur && (asleep || !done)) {
+                if (asleep || blinkOn) { R(x - 1, 1, 10, 10, P.fg); BM(ic, x, 2, P.bg); }
+                else BM(ic, x, 2, P.fg);
+            } else if (isCur && done) {
+                BM(ic, x, 2, P.pink);
+            } else {
+                BM(ic, x, 2, P.fg);
+            }
+            if (i === sel) R(x, 12, 8, 2, P.pink);
+        }
+    }
+
+    function drawStatus(c, done, asleep, frac, h) {
+        for (var i = 0; i < 5; i++) {
+            if (i < h) BM(HEART_ON, 3 + i * 6, 50, P.pink);
+            else BM(HEART_OFF, 3 + i * 6, 50, P.fg);
+        }
+        R(36, 50, 25, 5, P.fg);
+        R(37, 51, 23, 3, P.bg);
+        var w = Math.round(23 * (1 - Math.max(0, Math.min(1, frac))));
+        var urgent = !asleep && !done && frac > 0.75;
+        R(37, 51, w, 3, urgent ? P.pink : P.fg);
+    }
+
+    function frame() {
+        var now = performance.now();
+        var c = cur();
+        var asleep = c.block.type === 'sleep';
+        var done = !!store.done[c.key];
+        var frac = (c.mins - c.block.from) / (c.block.to - c.block.from);
+        var h = hearts(Date.now());
+        var m = h >= 4 ? 2 : (h >= 2 ? 1 : 0);
+        if (!asleep && !done && frac > 0.6) m = Math.min(m, 1);
+
+        P = asleep ? NIGHT : DAY;
+
+        if (anim && now - anim.t0 >= anim.dur) {
+            anim = anim.reward ? { type: 'joy', t0: now, dur: 1600, reward: false } : null;
+        }
+
+        R(0, 0, GW, GH, P.bg);
+        R(0, 0, GW, 1, P.fg); R(0, GH - 1, GW, 1, P.fg);
+        R(0, 0, 1, GH, P.fg); R(GW - 1, 0, 1, GH, P.fg);
+
+        drawUI(c, done, asleep, now);
+        if (asleep) drawSleep(now);
+        else drawAwake(now, c, done, m);
+        drawStatus(c, done, asleep, frac, h);
+    }
+
+    /* ---------- Acties ---------- */
+
+    function perform(act) {
+        var now = performance.now();
+        if (anim && anim.type !== 'no' && now - anim.t0 < anim.dur) return;
+        var c = cur(), need = c.block.type;
+        if (act === need) {
+            if (act === 'sleep') return;
+            anim = { type: act, t0: now, dur: DUR[act], reward: false };
+            if (!store.done[c.key]) {
+                store.done[c.key] = Date.now();
+                saveStore();
+                anim.reward = true;
+            }
+        } else {
+            anim = { type: 'no', t0: now, dur: 900, reward: false };
+        }
+    }
+
+    function prev() { sel = (sel + ACTS.length - 1) % ACTS.length; }
+    function next() { sel = (sel + 1) % ACTS.length; }
+
+    document.getElementById('b-prev').addEventListener('click', prev);
+    document.getElementById('b-next').addEventListener('click', next);
+    document.getElementById('b-ok').addEventListener('click', function () { perform(ACTS[sel]); });
+
+    canvas.addEventListener('pointerdown', function (e) {
+        var r = canvas.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width * GW;
+        var y = (e.clientY - r.top) / r.height * GH;
+        if (y < 13) {
+            for (var i = 0; i < IX.length; i++) {
+                if (x >= IX[i] - 2 && x < IX[i] + 10) { sel = i; perform(ACTS[i]); break; }
+            }
+        } else if (y < 49) {
+            perform('pet');
+        }
+    });
+
+    window.addEventListener('keydown', function (e) {
+        if (e.target && e.target.tagName === 'BUTTON') return;
+        if (e.key === 'ArrowLeft') { prev(); e.preventDefault(); }
+        else if (e.key === 'ArrowRight') { next(); e.preventDefault(); }
+        else if (e.key === 'Enter' || e.key === ' ') { perform(ACTS[sel]); e.preventDefault(); }
+    });
+
+    window.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+    /* ---------- Start ---------- */
+
+    frame();
+    setInterval(frame, 60);
+})();
+</script>
 </body>
 </html>
-
