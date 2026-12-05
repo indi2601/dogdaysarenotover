@@ -33,7 +33,7 @@ html, body {
     -webkit-tap-highlight-color: transparent;
 }
 
-/* ---------- Het ei ---------- */
+/* ---------- De poot ---------- */
 
 .stage {
     position: fixed;
@@ -44,10 +44,10 @@ html, body {
 }
 
 .egg {
-    --w: min(92vw, 70vh);
+    --w: min(92vw, 66vh);
     position: relative;
     width: var(--w);
-    aspect-ratio: 4 / 5;
+    aspect-ratio: 400 / 470;
     font-size: calc(var(--w) / 40);
     filter: drop-shadow(0 0.7em 0 rgba(107, 68, 35, 0.16));
 }
@@ -62,10 +62,10 @@ html, body {
 
 .screen {
     position: absolute;
-    left: 20%;
-    top: 28%;
-    width: 60%;
-    height: 42%;
+    left: 26.25%;
+    top: 47.87%;
+    width: 47.5%;
+    height: 35.32%;
     border-radius: 0.6em;
     overflow: hidden;
 }
@@ -80,7 +80,7 @@ html, body {
 
 .btn {
     position: absolute;
-    width: 12%;
+    width: 6.25%;
     aspect-ratio: 1;
     padding: 0;
     border: 0;
@@ -94,9 +94,9 @@ html, body {
 .btn:active { transform: translateY(0.2em); }
 .btn:focus-visible { box-shadow: 0 0 0 3px var(--cream), 0 0 0 6px var(--brown); }
 
-#b-prev { left: 24%; top: 80.2%; }
-#b-ok   { left: 44%; top: 84.8%; }
-#b-next { left: 64%; top: 80.2%; }
+#b-prev { left: 28.125%; top: 86.28%; }
+#b-ok   { left: 46.875%; top: 87.55%; }
+#b-next { left: 65.625%; top: 86.28%; }
 
 /* ---------- Botje rechtsboven: terug naar de index. Begint bruin, wordt bij hover neonroze. ---------- */
 
@@ -159,19 +159,44 @@ html, body {
 
 <main class="stage">
     <div class="egg">
-        <svg class="shell" viewBox="0 0 400 500" aria-hidden="true">
+        <svg class="shell" viewBox="0 0 400 470" aria-hidden="true">
             <defs>
-                <clipPath id="eggclip">
-                    <path d="M200 8 C300 8 385 190 385 320 C385 420 305 492 200 492 C95 492 15 420 15 320 C15 190 100 8 200 8 Z"/>
+                <clipPath id="pawclip">
+                    <path d="M50 44 C28 44 10 64 10 80 C10 93 22 99 36 97 C44 96 56 96 64 97 C78 99 90 93 90 80 C90 64 72 44 50 44 Z" transform="translate(40,150) scale(4,5.6) translate(-10,-44)"/>
+                    <ellipse cx="52" cy="152" rx="36" ry="50" transform="rotate(-25 52 152)"/>
+                    <ellipse cx="140" cy="78" rx="44" ry="60" transform="rotate(-8 140 78)"/>
+                    <ellipse cx="260" cy="78" rx="44" ry="60" transform="rotate(8 260 78)"/>
+                    <ellipse cx="348" cy="152" rx="36" ry="50" transform="rotate(25 348 152)"/>
                 </clipPath>
+                <linearGradient id="pshade" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0.55" stop-color="#6b4423" stop-opacity="0"/>
+                    <stop offset="1" stop-color="#6b4423" stop-opacity="0.28"/>
+                </linearGradient>
             </defs>
-            <path d="M200 8 C300 8 385 190 385 320 C385 420 305 492 200 492 C95 492 15 420 15 320 C15 190 100 8 200 8 Z" fill="#ff2fa8"/>
-            <g clip-path="url(#eggclip)" fill="#f3e7cf" opacity="0.4">
-                <path d="M40 150 C110 70 190 30 280 45 C210 75 150 120 105 185 Z"/>
-                <path d="M335 215 C355 300 335 385 275 450 C300 375 302 305 290 235 Z"/>
-                <path d="M50 375 C85 440 150 475 230 485 C165 455 125 420 100 365 Z"/>
+
+            <!-- de poot zelf -->
+            <g fill="#ff2fa8">
+                <path d="M50 44 C28 44 10 64 10 80 C10 93 22 99 36 97 C44 96 56 96 64 97 C78 99 90 93 90 80 C90 64 72 44 50 44 Z" transform="translate(40,150) scale(4,5.6) translate(-10,-44)"/>
+                <ellipse cx="52" cy="152" rx="36" ry="50" transform="rotate(-25 52 152)"/>
+                <ellipse cx="140" cy="78" rx="44" ry="60" transform="rotate(-8 140 78)"/>
+                <ellipse cx="260" cy="78" rx="44" ry="60" transform="rotate(8 260 78)"/>
+                <ellipse cx="348" cy="152" rx="36" ry="50" transform="rotate(25 348 152)"/>
             </g>
-            <rect x="70" y="130" width="260" height="230" rx="22" fill="#6b4423"/>
+
+            <!-- volume: highlights en schaduw -->
+            <g clip-path="url(#pawclip)">
+                <rect x="0" y="0" width="400" height="470" fill="url(#pshade)"/>
+                <g fill="#f3e7cf" opacity="0.4">
+                    <ellipse cx="38" cy="132" rx="9" ry="20" transform="rotate(-25 38 132)"/>
+                    <ellipse cx="124" cy="52" rx="12" ry="22" transform="rotate(-8 124 52)"/>
+                    <ellipse cx="244" cy="52" rx="12" ry="22" transform="rotate(8 244 52)"/>
+                    <ellipse cx="330" cy="132" rx="9" ry="20" transform="rotate(25 330 132)"/>
+                </g>
+                <path d="M46 47 C27 47 13 65 13 80" fill="none" stroke="#f3e7cf" stroke-width="2" stroke-linecap="round" opacity="0.5" transform="translate(40,150) scale(4,5.6) translate(-10,-44)"/>
+            </g>
+
+            <!-- schermlijst -->
+            <rect x="98" y="218" width="204" height="180" rx="18" fill="#6b4423"/>
         </svg>
 
         <div class="screen"><canvas id="c" width="64" height="56" aria-label="A dog"></canvas></div>
@@ -203,7 +228,7 @@ html, body {
         [1005, 'play'], [1035, 'eat'], [1065, 'pet'], [1260, 'walk'], [1305, 'sleep']
     ];
     var RKEY = 'dogdays-rhythm-v4';
-    var SKEY = 'dogdays-tama-v1';
+    var SKEY = 'dogdays-tama-v2';
 
     function norm(list) {
         var s = list.map(function (e) { return [e[0], e[1]]; }).sort(function (a, b) { return a[0] - b[0]; });
@@ -238,22 +263,14 @@ html, body {
     var BLOCKS = build(loadRhythm());
     setInterval(function () { BLOCKS = build(loadRhythm()); }, 30000);
 
-    /* ---------- Opslag: wat is al gedaan ---------- */
+    /* ---------- Opslag: hartjes van het huidige blok ---------- */
 
     var store = (function () {
         try {
             var s = JSON.parse(localStorage.getItem(SKEY));
-            if (s && typeof s.first === 'number' && s.done) return s;
+            if (s && typeof s === 'object') return s;
         } catch (err) {}
-        return { first: Date.now(), done: {} };
-    })();
-
-    (function prune() {
-        var n = Date.now();
-        Object.keys(store.done).forEach(function (k) {
-            if (n - store.done[k] > 4 * 86400000) delete store.done[k];
-        });
-        saveStore();
+        return { act: null };
     })();
 
     function saveStore() {
@@ -269,30 +286,23 @@ html, body {
         for (var i = 0; i < BLOCKS.length; i++) {
             if (mins >= BLOCKS[i].from && mins < BLOCKS[i].to) { idx = i; break; }
         }
-        return { mins: mins, block: BLOCKS[idx], key: dayKey(d) + '|' + BLOCKS[idx].from };
+        var mid = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+        return {
+            mins: mins,
+            block: BLOCKS[idx],
+            key: dayKey(d) + '|' + BLOCKS[idx].from,
+            end: mid + BLOCKS[idx].to * 60000
+        };
     }
 
-    // Hartjes: hoeveel van de laatste vijf blokken zijn gelukt
-    function hearts(now) {
-        var list = [];
-        for (var back = 0; back <= 2; back++) {
-            var day = new Date(now);
-            day.setHours(0, 0, 0, 0);
-            day.setDate(day.getDate() - back);
-            var dk = dayKey(day), t0 = day.getTime();
-            BLOCKS.forEach(function (b) {
-                if (b.type === 'sleep') return;
-                var start = t0 + b.from * 60000, end = t0 + b.to * 60000;
-                if (start > now) return;
-                var done = !!store.done[dk + '|' + b.from];
-                var missed = !done && end <= now && end > store.first;
-                if (done || missed) list.push({ start: start, done: done });
-            });
-        }
-        list.sort(function (a, b) { return b.start - a.start; });
-        var take = list.slice(0, 5), n = 0;
-        take.forEach(function (x) { if (x.done) n++; });
-        return n + (5 - take.length);
+    // Hartjes: na elke keer uitvoeren +1 (max 5), daarna lineair terug naar 0 aan het eind van het blok
+    function level(c, nowMs) {
+        var a = store.act;
+        if (!a || a.key !== c.key) return 0;
+        if (nowMs >= a.end) return 0;
+        var span = a.end - a.t;
+        if (span <= 0) return 0;
+        return a.v * (a.end - nowMs) / span;
     }
 
     /* ---------- Pixels tekenen ---------- */
@@ -342,9 +352,9 @@ html, body {
     var ICON = {
         sleep: ['..####..', '.###....', '####....', '####....', '####....', '.###..#.', '..#####.', '...###..'],
         walk:  ['..#..#..', '#.#..#.#', '#......#', '..####..', '.######.', '.######.', '..####..', '........'],
-        eat:   ['..#..#..', '.#.##.#.', '########', '########', '.######.', '..####..', '........', '........'],
+        eat:   ['........', '........', '##....##', '########', '########', '##....##', '........', '........'],
         pet:   ['.##..##.', '########', '########', '########', '.######.', '..####..', '...##...', '........'],
-        play:  ['..####..', '.#....#.', '#..##..#', '#.#..#.#', '#.#..#.#', '#..##..#', '.#....#.', '..####..']
+        play:  ['..####..', '.#.##.#.', '#..##..#', '########', '########', '#..##..#', '.#.##.#.', '..####..']
     };
     var HEART_ON  = ['.#.#.', '#####', '#####', '.###.', '..#..'];
     var HEART_OFF = ['.#.#.', '#...#', '#...#', '.#.#.', '..#..'];
@@ -568,7 +578,7 @@ html, body {
 
     var sel = 1;
     var anim = null;
-    var DUR = { eat: 3000, walk: 4500, pet: 2800, play: 3500 };
+    var DUR = { eat: 2200, walk: 3000, pet: 1800, play: 2500 };
 
     (function initSel() {
         var t = cur().block.type;
@@ -593,27 +603,21 @@ html, body {
         }
     }
 
-    function drawStatus(c, done, asleep, frac, h) {
+    // Vijf hartjes, gecentreerd onderin
+    function drawHearts(n) {
         for (var i = 0; i < 5; i++) {
-            if (i < h) BM(HEART_ON, 3 + i * 6, 50, P.pink);
-            else BM(HEART_OFF, 3 + i * 6, 50, P.fg);
+            if (i < n) BM(HEART_ON, 15 + i * 7, 50, P.pink);
+            else BM(HEART_OFF, 15 + i * 7, 50, P.fg);
         }
-        R(36, 50, 25, 5, P.fg);
-        R(37, 51, 23, 3, P.bg);
-        var w = Math.round(23 * (1 - Math.max(0, Math.min(1, frac))));
-        var urgent = !asleep && !done && frac > 0.75;
-        R(37, 51, w, 3, urgent ? P.pink : P.fg);
     }
 
     function frame() {
         var now = performance.now();
         var c = cur();
         var asleep = c.block.type === 'sleep';
-        var done = !!store.done[c.key];
-        var frac = (c.mins - c.block.from) / (c.block.to - c.block.from);
-        var h = hearts(Date.now());
-        var m = h >= 4 ? 2 : (h >= 2 ? 1 : 0);
-        if (!asleep && !done && frac > 0.6) m = Math.min(m, 1);
+        var hn = asleep ? 0 : Math.max(0, Math.min(5, Math.round(level(c, Date.now()))));
+        var done = hn >= 5;
+        var m = hn >= 3 ? 2 : (hn >= 1 ? 1 : 0);
 
         P = asleep ? NIGHT : DAY;
 
@@ -628,7 +632,7 @@ html, body {
         drawUI(c, done, asleep, now);
         if (asleep) drawSleep(now);
         else drawAwake(now, c, done, m);
-        drawStatus(c, done, asleep, frac, h);
+        drawHearts(hn);
     }
 
     /* ---------- Acties ---------- */
@@ -637,15 +641,13 @@ html, body {
         var now = performance.now();
         if (anim && anim.type !== 'no' && now - anim.t0 < anim.dur) return;
         var c = cur(), need = c.block.type;
-        if (act === need) {
-            if (act === 'sleep') return;
-            anim = { type: act, t0: now, dur: DUR[act], reward: false };
-            if (!store.done[c.key]) {
-                store.done[c.key] = Date.now();
-                saveStore();
-                anim.reward = true;
-            }
-        } else {
+        if (act === need && act !== 'sleep') {
+            var ms = Date.now();
+            var v = Math.min(5, Math.round(level(c, ms)) + 1);
+            store.act = { key: c.key, v: v, t: ms, end: c.end };
+            saveStore();
+            anim = { type: act, t0: now, dur: DUR[act], reward: v >= 5 };
+        } else if (act !== 'sleep' || need !== 'sleep') {
             anim = { type: 'no', t0: now, dur: 900, reward: false };
         }
     }
