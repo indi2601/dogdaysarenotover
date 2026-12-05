@@ -62,10 +62,10 @@ html, body {
 
 .screen {
     position: absolute;
-    left: 26.25%;
-    top: 47.87%;
-    width: 47.5%;
-    height: 35.32%;
+    left: 30.5%;
+    top: 58.72%;
+    width: 39%;
+    height: 30.09%;
     border-radius: 0.6em;
     overflow: hidden;
 }
@@ -94,9 +94,9 @@ html, body {
 .btn:active { transform: translateY(0.2em); }
 .btn:focus-visible { box-shadow: 0 0 0 3px var(--cream), 0 0 0 6px var(--brown); }
 
-#b-prev { left: 28.125%; top: 86.28%; }
-#b-ok   { left: 46.875%; top: 87.55%; }
-#b-next { left: 65.625%; top: 86.28%; }
+#b-prev { left: 31.875%; top: 46.7%; }
+#b-ok   { left: 46.875%; top: 45.43%; }
+#b-next { left: 61.875%; top: 46.7%; }
 
 /* ---------- Botje rechtsboven: terug naar de index. Begint bruin, wordt bij hover neonroze. ---------- */
 
@@ -163,10 +163,10 @@ html, body {
             <defs>
                 <clipPath id="pawclip">
                     <path d="M50 44 C28 44 10 64 10 80 C10 93 22 99 36 97 C44 96 56 96 64 97 C78 99 90 93 90 80 C90 64 72 44 50 44 Z" transform="translate(40,150) scale(4,5.6) translate(-10,-44)"/>
-                    <ellipse cx="52" cy="152" rx="36" ry="50" transform="rotate(-25 52 152)"/>
-                    <ellipse cx="140" cy="78" rx="44" ry="60" transform="rotate(-8 140 78)"/>
-                    <ellipse cx="260" cy="78" rx="44" ry="60" transform="rotate(8 260 78)"/>
-                    <ellipse cx="348" cy="152" rx="36" ry="50" transform="rotate(25 348 152)"/>
+                    <ellipse cx="62" cy="218" rx="36" ry="50" transform="rotate(-25 62 218)"/>
+                    <ellipse cx="140" cy="118" rx="44" ry="60" transform="rotate(-8 140 118)"/>
+                    <ellipse cx="260" cy="118" rx="44" ry="60" transform="rotate(8 260 118)"/>
+                    <ellipse cx="338" cy="218" rx="36" ry="50" transform="rotate(25 338 218)"/>
                 </clipPath>
                 <linearGradient id="pshade" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0.55" stop-color="#6b4423" stop-opacity="0"/>
@@ -174,32 +174,32 @@ html, body {
                 </linearGradient>
             </defs>
 
-            <!-- de poot zelf -->
+            <!-- de poot zelf: tenen zitten vast aan het kussen -->
             <g fill="#ff2fa8">
                 <path d="M50 44 C28 44 10 64 10 80 C10 93 22 99 36 97 C44 96 56 96 64 97 C78 99 90 93 90 80 C90 64 72 44 50 44 Z" transform="translate(40,150) scale(4,5.6) translate(-10,-44)"/>
-                <ellipse cx="52" cy="152" rx="36" ry="50" transform="rotate(-25 52 152)"/>
-                <ellipse cx="140" cy="78" rx="44" ry="60" transform="rotate(-8 140 78)"/>
-                <ellipse cx="260" cy="78" rx="44" ry="60" transform="rotate(8 260 78)"/>
-                <ellipse cx="348" cy="152" rx="36" ry="50" transform="rotate(25 348 152)"/>
+                <ellipse cx="62" cy="218" rx="36" ry="50" transform="rotate(-25 62 218)"/>
+                <ellipse cx="140" cy="118" rx="44" ry="60" transform="rotate(-8 140 118)"/>
+                <ellipse cx="260" cy="118" rx="44" ry="60" transform="rotate(8 260 118)"/>
+                <ellipse cx="338" cy="218" rx="36" ry="50" transform="rotate(25 338 218)"/>
             </g>
 
             <!-- volume: highlights en schaduw -->
             <g clip-path="url(#pawclip)">
                 <rect x="0" y="0" width="400" height="470" fill="url(#pshade)"/>
                 <g fill="#f3e7cf" opacity="0.4">
-                    <ellipse cx="38" cy="132" rx="9" ry="20" transform="rotate(-25 38 132)"/>
-                    <ellipse cx="124" cy="52" rx="12" ry="22" transform="rotate(-8 124 52)"/>
-                    <ellipse cx="244" cy="52" rx="12" ry="22" transform="rotate(8 244 52)"/>
-                    <ellipse cx="330" cy="132" rx="9" ry="20" transform="rotate(25 330 132)"/>
+                    <ellipse cx="50" cy="198" rx="9" ry="20" transform="rotate(-25 50 198)"/>
+                    <ellipse cx="124" cy="92" rx="12" ry="22" transform="rotate(-8 124 92)"/>
+                    <ellipse cx="276" cy="92" rx="12" ry="22" transform="rotate(8 276 92)"/>
+                    <ellipse cx="350" cy="198" rx="9" ry="20" transform="rotate(25 350 198)"/>
                 </g>
                 <path d="M46 47 C27 47 13 65 13 80" fill="none" stroke="#f3e7cf" stroke-width="2" stroke-linecap="round" opacity="0.5" transform="translate(40,150) scale(4,5.6) translate(-10,-44)"/>
             </g>
 
             <!-- schermlijst -->
-            <rect x="98" y="218" width="204" height="180" rx="18" fill="#6b4423"/>
+            <rect x="114" y="268" width="172" height="157" rx="16" fill="#6b4423"/>
         </svg>
 
-        <div class="screen"><canvas id="c" width="64" height="56" aria-label="A dog"></canvas></div>
+        <div class="screen"><canvas id="c" width="64" height="58" aria-label="A dog"></canvas></div>
 
         <button type="button" class="btn" id="b-prev" aria-label="Previous"></button>
         <button type="button" class="btn" id="b-ok" aria-label="Select"></button>
@@ -213,7 +213,7 @@ html, body {
 
     var BROWN = '#6b4423', NEON = '#ff2fa8', CREAM = '#f3e7cf';
     var TAU = Math.PI * 2;
-    var GW = 64, GH = 56;
+    var GW = 64, GH = 58;
 
     var canvas = document.getElementById('c');
     var ctx = canvas.getContext('2d');
@@ -354,7 +354,7 @@ html, body {
         walk:  ['..#..#..', '#.#..#.#', '#......#', '..####..', '.######.', '.######.', '..####..', '........'],
         eat:   ['........', '........', '##....##', '########', '########', '##....##', '........', '........'],
         pet:   ['.##..##.', '########', '########', '########', '.######.', '..####..', '...##...', '........'],
-        play:  ['..####..', '.#.##.#.', '#..##..#', '########', '########', '#..##..#', '.#.##.#.', '..####..']
+        play:  ['..####..', '.#....#.', '#......#', '#......#', '#......#', '#......#', '.#....#.', '..####..']
     };
     var HEART_ON  = ['.#.#.', '#####', '#####', '.###.', '..#..'];
     var HEART_OFF = ['.#.#.', '#...#', '#...#', '.#.#.', '..#..'];
@@ -426,10 +426,12 @@ html, body {
         if (o.blush) { R(hx - 9, hd + 30, 2, 1, K); R(hx + 8, hd + 30, 2, 1, K); }
     }
 
+    // Wolkje met het icoon precies in het midden
     function drawBubble(type) {
-        P1(45, 25, P.fg); P1(43, 27, P.fg);
-        E(50, 19, 7, 5, P.fg);
-        E(50, 19, 6, 4, P.bg);
+        P1(45, 26, P.fg); P1(43, 28, P.fg);
+        var dx, dy;
+        for (dx = 49; dx <= 50; dx++) for (dy = 18; dy <= 19; dy++) E(dx, dy, 7, 5, P.fg);
+        for (dx = 49; dx <= 50; dx++) for (dy = 18; dy <= 19; dy++) E(dx, dy, 6, 4, P.bg);
         BM(ICON[type], 46, 15, P.fg);
     }
 
@@ -533,8 +535,9 @@ html, body {
         if (type === 'pet') floatHearts(a, 5);
         if (type === 'joy') floatHearts(a, 3);
         if (type === 'play') {
-            E(ballX, ballY, 3, 3, P.pink);
-            P1(ballX - 1, ballY - 1, P.light);
+            // witte bal met een bruine rand
+            E(ballX, ballY, 3, 3, P.fg);
+            E(ballX, ballY, 2, 2, CREAM);
         }
     }
 
@@ -603,7 +606,7 @@ html, body {
         }
     }
 
-    // Vijf hartjes, gecentreerd onderin
+    // Vijf hartjes, gecentreerd onderin, met ruimte eronder
     function drawHearts(n) {
         for (var i = 0; i < 5; i++) {
             if (i < n) BM(HEART_ON, 15 + i * 7, 50, P.pink);
