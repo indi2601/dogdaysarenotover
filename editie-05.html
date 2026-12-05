@@ -329,6 +329,9 @@ body {
         // Het bakje loopt van de bovenkant van de rand (-0.62R) tot de onderkant (1.02R): midden = 0.2R
         by = H / 2 - R * 0.2;
 
+        // Op mobiel zakt het bakje iets, zodat het mooi in het midden staat
+        if (mobile) by += R * 0.18;
+
         buildSprites();
         if (!pieces.length) makePieces();
         floorC = [];
