@@ -428,6 +428,9 @@
                     var jy = (ch - h) / 2 * 0.3 * (rng() * 2 - 1);
                     var rot = (rng() * 2 - 1) * (mobile ? 18 : 22);
 
+                    // Een bot die alleen in zijn rij staat: precies in het midden
+                    if (inRow === 1) jx = 0;
+
                     b.w = w;
                     b.h = h;
                     b.rot = rot;
