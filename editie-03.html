@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#f3e7cf" id="themecolor">
     <title>Dog Days Are Not Over – Edition 03</title>
 
     <style>
@@ -59,7 +60,11 @@
 
         #app {
             position: fixed;
-            inset: 0;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
             animation: fadeIn 0.5s ease-out;
         }
 
@@ -518,6 +523,12 @@
                 var WORD = {};
                 ACTS.forEach(function (a) { WORD[a[0]] = a[1]; });
 
+                // Achtergrondkleur per soort (zelfde als de CSS hierboven)
+                var BG = {
+                    sleep: '#f3e7cf', walk: '#6b4423', eat: '#f3e7cf',
+                    play: '#ff2fa8', pet: '#ff2fa8'
+                };
+
                 // Elke activiteit begint op [minuten sinds middernacht] en loopt tot de volgende begint.
                 // Richtlijn voor een volwassen hond: ongeveer 12 tot 13 uur slaap, de rest wakker en actief.
                 var DEFAULT = [
@@ -549,6 +560,14 @@
                 function two(n) { return (n < 10 ? '0' : '') + n; }
                 function hm(m) { return two(Math.floor(m / 60)) + ':' + two(m % 60); }
                 function range(b) { return hm(b.from) + '\u2013' + hm(b.to === 1440 ? 0 : b.to); }
+
+                // Kleur van de hele pagina en de browserbalken gelijktrekken met het scherm
+                function setPageColor(color) {
+                    document.documentElement.style.background = color;
+                    document.body.style.background = color;
+                    var m = document.getElementById('themecolor');
+                    if (m) m.setAttribute('content', color);
+                }
 
                 /* ---------- Ritme laden, opschonen en opbouwen ---------- */
 
@@ -644,6 +663,16 @@
                     slides.scrollLeft = idx * slides.clientWidth;
                     requestAnimationFrame(function () { slides.scrollLeft = idx * slides.clientWidth; });
                     slides.addEventListener('dblclick', openEditor);
+
+                    // Pagina en browserbalken krijgen de kleur van het scherm dat je ziet
+                    function syncColor() {
+                        var w = slides.clientWidth || 1;
+                        var i = Math.max(0, Math.min(BLOCKS.length - 1, Math.round(slides.scrollLeft / w)));
+                        if (BLOCKS[i]) setPageColor(BG[BLOCKS[i].type]);
+                    }
+                    slides.addEventListener('scroll', syncColor, { passive: true });
+                    setPageColor(BG[BLOCKS[idx].type]);
+
                     updatePhone();
                 }
 
@@ -690,6 +719,7 @@
 
                 function renderLaptop() {
                     editIdx = -1;
+                    setPageColor('#f3e7cf');
                     var bands = '';
                     BLOCKS.forEach(function (b, i) {
                         bands +=
