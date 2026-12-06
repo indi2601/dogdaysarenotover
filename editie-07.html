@@ -351,11 +351,11 @@ html, body {
 
     // Iconen van 9x9 pixels
     var ICON = {
-        sleep: ['..####...', '.###.....', '###......', '###....#.', '###...###', '###....#.', '.###.....', '..####...', '.........'],
+        sleep: ['...####..', '..###....', '.###.....', '.###.....', '.###.....', '.###.....', '.###.....', '..###....', '...####..'],
         walk:  ['.#.#.#.#.', '.#.#.#.#.', '.........', '..#####..', '.#######.', '.#######.', '.#######.', '.#######.', '..#####..'],
-        eat:   ['.........', '.........', '##.....##', '#########', '#########', '#########', '##.....##', '.........', '.........'],
-        pet:   ['..#.#.#..', '..#.#.#.#', '#.#.#.#.#', '#.#####.#', '.#######.', '.#######.', '..#####..', '..#####..', '...###...'],
-        play:  ['..#####..', '.#.....#.', '#.......#', '#.......#', '#.......#', '#.......#', '#.......#', '.#.....#.', '..#####..']
+        eat:   ['.........', '.##...##.', '####.####', '#########', '#########', '#########', '####.####', '.##...##.', '.........'],
+        pet:   ['.........', '.###.###.', '#########', '#########', '#########', '.#######.', '..#####..', '...###...', '....#....'],
+        play:  ['..#####..', '.#.....#.', '#.#...#.#', '#.......#', '#...#...#', '#.......#', '#.#...#.#', '.#.....#.', '..#####..']
     };
     var HEART_ON  = ['.#.#.', '#####', '#####', '.###.', '..#..'];
     var HEART_OFF = ['.#.#.', '#...#', '#...#', '.#.#.', '..#..'];
@@ -395,7 +395,7 @@ html, body {
         E(hx, hd + 33, 6, 4, L);
         R(hx - 1, hd + 31, 3, 2, M);
 
-        // ogen
+        // ogen (knipperen niet)
         var ey = hd + 27;
         [hx - 6, hx + 6].forEach(function (ex) {
             var k = o.eyes;
@@ -406,8 +406,6 @@ html, body {
                 P1(ex - 2, ey + 1, L); P1(ex - 1, ey, L); P1(ex, ey, L); P1(ex + 1, ey + 1, L);
             } else if (k === 'closed') {
                 R(ex - 2, ey + 1, 4, 1, L);
-            } else if (k === 'blink') {
-                R(ex - 1, ey + 1, 2, 1, L);
             }
         });
 
@@ -427,13 +425,13 @@ html, body {
         if (o.blush) { R(hx - 9, hd + 30, 2, 1, K); R(hx + 8, hd + 30, 2, 1, K); }
     }
 
-    // Spraakwolkje: het icoon (9x9) staat precies in het midden en raakt de rand niet
+    // Spraakwolkje: icoon (9x9) precies in het midden, en het wolkje blijft ruim weg van de rand van het schermpje
     function drawBubble(type) {
-        E(52, 24, 10, 9, P.fg);
-        E(52, 24, 9, 8, P.bg);
-        BM(ICON[type], 48, 20, P.fg);
-        P1(41, 34, P.fg);
-        P1(39, 36, P.fg);
+        E(48, 24, 10, 9, P.fg);
+        E(48, 24, 9, 8, P.bg);
+        BM(ICON[type], 44, 20, P.fg);
+        P1(38, 34, P.fg);
+        P1(36, 36, P.fg);
     }
 
     function floatHearts(a, n) {
@@ -462,19 +460,18 @@ html, body {
         var type = anim ? anim.type : null;
         var a = anim ? now - anim.t0 : 0;
         var o = { dy: 0, hy: 0, hx: 0, sx: 0, ed: 0, tail: 0, eyes: 'open', mouth: 'flat', blush: false, nobelly: false };
-        var blink = (now % 3400) < 140;
 
         if (m === 2) {
             o.dy = (Math.floor(now / 450) % 2) ? -1 : 0;
             o.tail = Math.floor(now / 180) % 2;
             o.mouth = 'smile';
-            o.eyes = blink ? 'blink' : 'open';
+            o.eyes = 'open';
         } else if (m === 1) {
             o.tail = Math.floor(now / 500) % 2;
-            o.eyes = blink ? 'blink' : 'open';
+            o.eyes = 'open';
         } else {
             o.mouth = 'sad'; o.ed = 3; o.hy = 1;
-            o.eyes = blink ? 'blink' : 'sad';
+            o.eyes = 'sad';
         }
 
         var ballX = 0, ballY = 0;
@@ -537,9 +534,12 @@ html, body {
         if (type === 'pet') floatHearts(a, 5);
         if (type === 'joy') floatHearts(a, 3);
         if (type === 'play') {
-            // witte bal met een bruine rand
+            // witte bal met een bruine rand en een paar stippen
             E(ballX, ballY, 3, 3, P.fg);
             E(ballX, ballY, 2, 2, CREAM);
+            P1(ballX - 1, ballY - 1, BROWN);
+            P1(ballX + 1, ballY, BROWN);
+            P1(ballX - 1, ballY + 1, BROWN);
         }
     }
 
