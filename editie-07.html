@@ -44,7 +44,7 @@ html, body {
 }
 
 .egg {
-    --w: min(92vw, 66vh);
+    --w: min(98vw, 84vh);
     position: relative;
     width: var(--w);
     aspect-ratio: 400 / 470;
@@ -349,17 +349,18 @@ html, body {
         }
     }
 
+    // Iconen van 9x9 pixels
     var ICON = {
-        sleep: ['..####..', '.###....', '####....', '####....', '####....', '.###..#.', '..#####.', '...###..'],
-        walk:  ['..#..#..', '#.#..#.#', '#......#', '..####..', '.######.', '.######.', '..####..', '........'],
-        eat:   ['........', '........', '##....##', '########', '########', '##....##', '........', '........'],
-        pet:   ['.##..##.', '########', '########', '########', '.######.', '..####..', '...##...', '........'],
-        play:  ['..####..', '.#....#.', '#......#', '#......#', '#......#', '#......#', '.#....#.', '..####..']
+        sleep: ['..####...', '.###.....', '###......', '###....#.', '###...###', '###....#.', '.###.....', '..####...', '.........'],
+        walk:  ['.#.#.#.#.', '.#.#.#.#.', '.........', '..#####..', '.#######.', '.#######.', '.#######.', '.#######.', '..#####..'],
+        eat:   ['.........', '.........', '##.....##', '#########', '#########', '#########', '##.....##', '.........', '.........'],
+        pet:   ['..#.#.#..', '..#.#.#.#', '#.#.#.#.#', '#.#####.#', '.#######.', '.#######.', '..#####..', '..#####..', '...###...'],
+        play:  ['..#####..', '.#.....#.', '#.......#', '#.......#', '#.......#', '#.......#', '#.......#', '.#.....#.', '..#####..']
     };
     var HEART_ON  = ['.#.#.', '#####', '#####', '.###.', '..#..'];
     var HEART_OFF = ['.#.#.', '#...#', '#...#', '.#.#.', '..#..'];
     var ZZ = ['###', '..#', '.#.', '#..', '###'];
-    var IX = [4, 16, 28, 40, 52];
+    var IX = [3, 15, 27, 39, 51];
     var STARS = [[6, 18], [14, 30], [52, 22], [58, 34], [10, 40], [48, 16], [44, 38], [20, 16], [56, 44], [38, 20]];
 
     /* ---------- De hond (voorkant) ---------- */
@@ -426,13 +427,13 @@ html, body {
         if (o.blush) { R(hx - 9, hd + 30, 2, 1, K); R(hx + 8, hd + 30, 2, 1, K); }
     }
 
-    // Wolkje met het icoon precies in het midden
+    // Spraakwolkje: het icoon (9x9) staat precies in het midden en raakt de rand niet
     function drawBubble(type) {
-        P1(45, 26, P.fg); P1(43, 28, P.fg);
-        var dx, dy;
-        for (dx = 49; dx <= 50; dx++) for (dy = 18; dy <= 19; dy++) E(dx, dy, 7, 5, P.fg);
-        for (dx = 49; dx <= 50; dx++) for (dy = 18; dy <= 19; dy++) E(dx, dy, 6, 4, P.bg);
-        BM(ICON[type], 46, 15, P.fg);
+        E(52, 24, 10, 9, P.fg);
+        E(52, 24, 9, 8, P.bg);
+        BM(ICON[type], 48, 20, P.fg);
+        P1(41, 34, P.fg);
+        P1(39, 36, P.fg);
     }
 
     function floatHearts(a, n) {
@@ -525,9 +526,10 @@ html, body {
             drawFloor();
         }
 
-        if (!type && !done) drawBubble(c.block.type);
-
         drawDog(o);
+
+        // wolkje staat voor de hond
+        if (!type && !done) drawBubble(c.block.type);
 
         // voorgrond
         if (type === 'eat') drawBowl(Math.min(1, a / anim.dur));
@@ -595,14 +597,14 @@ html, body {
             var type = ACTS[i], x = IX[i], ic = ICON[type];
             var isCur = type === need;
             if (isCur && (asleep || !done)) {
-                if (asleep || blinkOn) { R(x - 1, 1, 10, 10, P.fg); BM(ic, x, 2, P.bg); }
+                if (asleep || blinkOn) { R(x - 1, 1, 11, 11, P.fg); BM(ic, x, 2, P.bg); }
                 else BM(ic, x, 2, P.fg);
             } else if (isCur && done) {
                 BM(ic, x, 2, P.pink);
             } else {
                 BM(ic, x, 2, P.fg);
             }
-            if (i === sel) R(x, 12, 8, 2, P.pink);
+            if (i === sel) R(x, 12, 9, 2, P.pink);
         }
     }
 
@@ -629,13 +631,23 @@ html, body {
         }
 
         R(0, 0, GW, GH, P.bg);
-        R(0, 0, GW, 1, P.fg); R(0, GH - 1, GW, 1, P.fg);
-        R(0, 0, 1, GH, P.fg); R(GW - 1, 0, 1, GH, P.fg);
+
+        // alles blijft binnen de rand van het schermpje
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(1, 1, GW - 2, GH - 2);
+        ctx.clip();
 
         drawUI(c, done, asleep, now);
         if (asleep) drawSleep(now);
         else drawAwake(now, c, done, m);
         drawHearts(hn);
+
+        ctx.restore();
+
+        // rand
+        R(0, 0, GW, 1, P.fg); R(0, GH - 1, GW, 1, P.fg);
+        R(0, 0, 1, GH, P.fg); R(GW - 1, 0, 1, GH, P.fg);
     }
 
     /* ---------- Acties ---------- */
@@ -666,9 +678,9 @@ html, body {
         var r = canvas.getBoundingClientRect();
         var x = (e.clientX - r.left) / r.width * GW;
         var y = (e.clientY - r.top) / r.height * GH;
-        if (y < 13) {
+        if (y < 14) {
             for (var i = 0; i < IX.length; i++) {
-                if (x >= IX[i] - 2 && x < IX[i] + 10) { sel = i; perform(ACTS[i]); break; }
+                if (x >= IX[i] - 1.5 && x < IX[i] + 10.5) { sel = i; perform(ACTS[i]); break; }
             }
         } else if (y < 49) {
             perform('pet');
