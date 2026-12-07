@@ -49,6 +49,8 @@ html, body {
     width: var(--w);
     aspect-ratio: 400 / 470;
     font-size: calc(var(--w) / 40);
+    /* de inhoud van de poot zit iets te laag in zijn vak: omhoog schuiven zodat hij echt in het midden staat */
+    transform: translateY(-4.9%);
     filter: drop-shadow(0 0.7em 0 rgba(107, 68, 35, 0.16));
 }
 
@@ -353,9 +355,11 @@ html, body {
     var ICON = {
         sleep: ['...####..', '..###....', '.###.....', '.###.....', '.###.....', '.###.....', '.###.....', '..###....', '...####..'],
         walk:  ['.#.#.#.#.', '.#.#.#.#.', '.........', '..#####..', '.#######.', '.#######.', '.#######.', '.#######.', '..#####..'],
-        eat:   ['.........', '.##...##.', '####.####', '#########', '#########', '#########', '####.####', '.##...##.', '.........'],
+        // botje zoals op de index: middenstuk met twee bolletjes aan elk uiteinde
+        eat:   ['.........', '##.....##', '###...###', '#########', '.#######.', '#########', '###...###', '##.....##', '.........'],
         pet:   ['.........', '.###.###.', '#########', '#########', '#########', '.#######.', '..#####..', '...###...', '....#....'],
-        play:  ['..#####..', '.#.....#.', '#.#...#.#', '#.......#', '#...#...#', '#.......#', '#.#...#.#', '.#.....#.', '..#####..']
+        // voetbal: vlek in het midden met spaken naar vlekken aan de rand
+        play:  ['..#####..', '.#..#..#.', '#.#.#.#.#', '#..###..#', '##.###.##', '#..###..#', '#.#.#.#.#', '.#..#..#.', '..#####..']
     };
     var HEART_ON  = ['.#.#.', '#####', '#####', '.###.', '..#..'];
     var HEART_OFF = ['.#.#.', '#...#', '#...#', '.#.#.', '..#..'];
@@ -534,12 +538,18 @@ html, body {
         if (type === 'pet') floatHearts(a, 5);
         if (type === 'joy') floatHearts(a, 3);
         if (type === 'play') {
-            // witte bal met een bruine rand en een paar stippen
-            E(ballX, ballY, 3, 3, P.fg);
-            E(ballX, ballY, 2, 2, CREAM);
-            P1(ballX - 1, ballY - 1, BROWN);
-            P1(ballX + 1, ballY, BROWN);
-            P1(ballX - 1, ballY + 1, BROWN);
+            // voetbal: witte bal, bruine rand, vlek in het midden met vlekjes rondom
+            E(ballX, ballY, 4, 4, P.fg);
+            E(ballX, ballY, 3, 3, CREAM);
+            R(ballX - 1, ballY - 1, 3, 3, BROWN);
+            P1(ballX, ballY - 2, BROWN);
+            P1(ballX, ballY + 2, BROWN);
+            P1(ballX - 2, ballY, BROWN);
+            P1(ballX + 2, ballY, BROWN);
+            P1(ballX - 3, ballY - 2, BROWN);
+            P1(ballX + 3, ballY - 2, BROWN);
+            P1(ballX - 3, ballY + 2, BROWN);
+            P1(ballX + 3, ballY + 2, BROWN);
         }
     }
 
