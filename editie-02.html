@@ -299,67 +299,89 @@
                 geo.push({ cx: cx, cy: cy, box: box, big: big });
             }
 
+            // Punten op gelijke afstand langs een kwadratische bezierkromme, met richting
+            function curvePoints(S, C, E, n) {
+                var steps = 400, pts = [], cum = [0], k, t, mt;
+                function at(t) {
+                    var m = 1 - t;
+                    return [m * m * S[0] + 2 * m * t * C[0] + t * t * E[0],
+                            m * m * S[1] + 2 * m * t * C[1] + t * t * E[1]];
+                }
+                function dir(t) {
+                    var m = 1 - t;
+                    var dx = 2 * m * (C[0] - S[0]) + 2 * t * (E[0] - C[0]);
+                    var dy = 2 * m * (C[1] - S[1]) + 2 * t * (E[1] - C[1]);
+                    var l = Math.sqrt(dx * dx + dy * dy) || 1;
+                    return [dx / l, dy / l];
+                }
+                var prev = at(0);
+                for (k = 1; k <= steps; k++) {
+                    var p = at(k / steps);
+                    cum.push(cum[k - 1] + Math.hypot(p[0] - prev[0], p[1] - prev[1]));
+                    prev = p;
+                }
+                var total = cum[steps];
+                for (var i = 0; i < n; i++) {
+                    var target = total * i / (n - 1);
+                    k = 1;
+                    while (k < steps && cum[k] < target) k++;
+                    var span = cum[k] - cum[k - 1] || 1;
+                    t = ((k - 1) + (target - cum[k - 1]) / span) / steps;
+                    pts.push({ p: at(t), d: dir(t) });
+                }
+                return pts;
+            }
+
             function layout() {
                 var mobile = window.innerWidth <= 700;
                 var W = stage.clientWidth;
                 var H = stage.clientHeight;
-                var i, cx, cy;
+                var i;
 
                 geo = [];
 
+                var boxMax, size, off, shift, S, C, E;
+
                 if (mobile) {
-                    // Speels zigzagspoor van onder naar boven, iets naar links, alles binnen één scherm
-                    var S = Math.min(W * 0.44, H * 0.11);
-                    var padV = S / 2 + 12;
-                    var rowH = (H - padV * 2) / (N - 1);
-                    var pawSize = Math.max(30, Math.min(W * 0.1, rowH * 0.9));
-
-                    for (i = 0; i < N; i++) {
-                        var left = (i % 2 === 0);
-                        cx = (left ? W * 0.25 : W * 0.68) + (rnd(i, 4) - 0.5) * W * 0.07;
-                        cy = H - padV - rowH * i + (rnd(i, 5) - 0.5) * rowH * 0.3;
-                        place(paws[i], cx, cy, pawSize * 1.5, pawSize * 1.5);
-                        paws[i].style.transform = 'rotate(' + ((left ? 14 : -14) + (rnd(i, 3) - 0.5) * 26).toFixed(1) + 'deg)';
-                        placeShot(i, cx, cy, S, W, H);
-                    }
-                    applyScales();
-                    return;
+                    boxMax = Math.min(W * 0.46, H * 0.14);
+                    size = Math.max(30, Math.min(W * 0.1, (H / N) * 0.9));
+                    off = W * 0.11;
+                    var mm = boxMax / 2 + 10;
+                    S = [Math.max(mm + off, W * 0.24), H - mm - off * 0.4];
+                    E = [Math.min(W - mm - off - 8, W * 0.7), mm + 4];
+                    C = [S[0] + (E[0] - S[0]) * 0.1, S[1] + (E[1] - S[1]) * 0.62];
+                } else {
+                    boxMax = Math.min(H * 0.25, W * 0.15);
+                    size = Math.max(20, Math.min(30, W * 0.02));
+                    off = Math.min(W, H) * 0.075;
+                    shift = Math.min(W * 0.07, 110);
+                    var m = boxMax / 2 + off + 12;
+                    S = [Math.max(m, boxMax / 2 + 140 - shift), H - m];
+                    E = [W - m - shift, m];
+                    // het spoor loopt eerst bijna vlak en buigt daarna omhoog
+                    C = [S[0] + (E[0] - S[0]) * 0.6, S[1] + (E[1] - S[1]) * 0.04];
                 }
 
-                // Desktop: diagonaal, licht gebogen spoor dat onderin begint, iets naar links geschoven
-                var box = Math.min(H * 0.2, W * 0.12);
-                var size = Math.max(20, Math.min(30, W * 0.02));
-                var off = Math.min(W, H) * 0.07;
-                var m = box / 2 + off + 12;
-                var shift = Math.min(W * 0.07, 110);
+                var path = curvePoints(S, C, E, N);
+                var pts = [], rots = [];
 
-                var sx = Math.max(m, box / 2 + 140 - shift);
-                var sy = H - m;
-                var ex = W - m - shift;
-                var ey = m;
-                var tx = ex - sx, ty = ey - sy;
-                var L = Math.sqrt(tx * tx + ty * ty);
-                var ux = tx / L, uy = ty / L;
-                var nx = -uy, ny = ux;
-                var baseRot = Math.atan2(uy, ux) * 180 / Math.PI + 90;
-
-                var pts = [];
-                var rots = [];
                 for (i = 0; i < N; i++) {
-                    var p = i / (N - 1);
-                    if (i > 0 && i < N - 1) p += (rnd(i, 1) - 0.5) * 0.45 / (N - 1);
-                    var s = (i % 2 === 0) ? -1 : 1;
-                    var perp = s * off * (0.75 + rnd(i, 2) * 0.55) + Math.sin(p * Math.PI * 1.6) * off * 1.1;
-                    cx = sx + tx * p + nx * perp;
-                    cy = sy + ty * p + ny * perp;
-                    cx = Math.max(box / 2 + 8, Math.min(W - box / 2 - 8, cx));
-                    cy = Math.max(box / 2 + 8, Math.min(H - box / 2 - 8, cy));
+                    var side = (i % 2 === 0) ? -1 : 1;
+                    var d = path[i].d;
+                    var nx = -d[1], ny = d[0];
+                    var perp = side * off * (0.92 + (rnd(i, 2) - 0.5) * 0.3);
+                    var along = (rnd(i, 1) - 0.5) * off * 0.4;
+                    var cx = path[i].p[0] + nx * perp + d[0] * along;
+                    var cy = path[i].p[1] + ny * perp + d[1] * along;
+                    cx = Math.max(boxMax / 2 + 8, Math.min(W - boxMax / 2 - 8, cx));
+                    cy = Math.max(boxMax / 2 + 8, Math.min(H - boxMax / 2 - 8, cy));
                     pts.push([cx, cy]);
-                    rots.push(baseRot + s * 10 + (rnd(i, 3) - 0.5) * 26);
+                    var ang = Math.atan2(d[1], d[0]) * 180 / Math.PI + 90;
+                    rots.push(ang + side * 7 + (rnd(i, 3) - 0.5) * 14);
                 }
 
-                // Foto's nooit groter dan de ruimte tussen pootjes: dan overlappen ze niet
-                box = Math.min(box, minGap(pts) - 8);
+                // Foto's wat groter bij de reveal: ze mogen elkaar licht overlappen
+                var box = Math.min(boxMax, minGap(pts) * 1.3);
                 box = Math.max(box, 40);
 
                 for (i = 0; i < N; i++) {
