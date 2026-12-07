@@ -100,7 +100,7 @@
             pointer-events: none;
         }
 
-        /* Foto: volledig, niet bijgesneden, op de plek van het pootje */
+        /* Foto: staat op zijn grootste formaat en wordt alleen verkleind, zodat hij altijd scherp blijft */
         .shot {
             position: absolute;
             display: flex;
@@ -109,7 +109,6 @@
             opacity: 0;
             pointer-events: none;
             transform-origin: 50% 50%;
-            will-change: transform;
             transition: opacity 0.5s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
         }
 
@@ -227,14 +226,14 @@
 
             var N = FILES.length;
 
-            // Galerijstand: basisformaat en zoom per afstand tot de foto onder de muis
-            var BASE_SCALE = 1.5;
-            var MAG = [3.4, 2.5, 1.95, 1.65, 1.55];   // afstand 0, 1, 2, 3, 4+ (4+ blijft basis)
+            // Galerijstand: zoom per afstand tot de foto onder de muis (afstand 0, 1, 2, 3).
+            // Verder weg blijft een foto op het formaat waarmee hij onthuld werd.
+            var MAG = [3.4, 2.4, 1.8, 1.4];
 
             var stage = document.getElementById('stage');
             var paws = [];
             var shots = [];
-            var geo = [];            // middelpunt en formaat per foto
+            var geo = [];            // middelpunt, basisformaat en maximaal formaat per foto
             var gallery = false;
             var active = -1;
             var galleryTimer = 0;
@@ -274,6 +273,12 @@
                 el.style.height = h + 'px';
             }
 
+            // Vaste "toevalligheid": zelfde waarden bij elk bezoek, tussen 0 en 1
+            function rnd(i, k) {
+                var x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+                return x - Math.floor(x);
+            }
+
             // Kleinste afstand (grootste van dx/dy) tussen twee middelpunten
             function minGap(pts) {
                 var d = Infinity;
@@ -286,6 +291,14 @@
                 return d;
             }
 
+            // Foto staat op zijn grootste formaat; alleen verkleinen houdt hem scherp
+            function placeShot(i, cx, cy, box, W, H) {
+                var cap = Math.min(W, H) - 16;
+                var big = Math.max(box, Math.min(box * MAG[0], cap));
+                place(shots[i], cx, cy, big, big);
+                geo.push({ cx: cx, cy: cy, box: box, big: big });
+            }
+
             function layout() {
                 var mobile = window.innerWidth <= 700;
                 var W = stage.clientWidth;
@@ -295,7 +308,7 @@
                 geo = [];
 
                 if (mobile) {
-                    // Zigzag van onder naar boven, alles binnen één scherm
+                    // Speels zigzagspoor van onder naar boven, iets naar links, alles binnen één scherm
                     var S = Math.min(W * 0.44, H * 0.11);
                     var padV = S / 2 + 12;
                     var rowH = (H - padV * 2) / (N - 1);
@@ -303,41 +316,46 @@
 
                     for (i = 0; i < N; i++) {
                         var left = (i % 2 === 0);
-                        cx = left ? W * 0.27 : W * 0.73;
-                        cy = H - padV - rowH * i;
+                        cx = (left ? W * 0.25 : W * 0.68) + (rnd(i, 4) - 0.5) * W * 0.07;
+                        cy = H - padV - rowH * i + (rnd(i, 5) - 0.5) * rowH * 0.3;
                         place(paws[i], cx, cy, pawSize * 1.5, pawSize * 1.5);
-                        paws[i].style.transform = 'rotate(' + (left ? 14 : -14) + 'deg)';
-                        place(shots[i], cx, cy, S, S);
-                        geo.push({ cx: cx, cy: cy, box: S });
+                        paws[i].style.transform = 'rotate(' + ((left ? 14 : -14) + (rnd(i, 3) - 0.5) * 26).toFixed(1) + 'deg)';
+                        placeShot(i, cx, cy, S, W, H);
                     }
                     applyScales();
                     return;
                 }
 
-                // Desktop: diagonaal pad dat helemaal onderin begint
+                // Desktop: diagonaal, licht gebogen spoor dat onderin begint, iets naar links geschoven
                 var box = Math.min(H * 0.2, W * 0.12);
                 var size = Math.max(20, Math.min(30, W * 0.02));
                 var off = Math.min(W, H) * 0.07;
                 var m = box / 2 + off + 12;
+                var shift = Math.min(W * 0.07, 110);
 
-                var sx = box / 2 + 140;
+                var sx = Math.max(m, box / 2 + 140 - shift);
                 var sy = H - m;
-                var ex = W - m;
+                var ex = W - m - shift;
                 var ey = m;
                 var tx = ex - sx, ty = ey - sy;
                 var L = Math.sqrt(tx * tx + ty * ty);
                 var ux = tx / L, uy = ty / L;
                 var nx = -uy, ny = ux;
-                var rot = Math.atan2(uy, ux) * 180 / Math.PI + 90;
+                var baseRot = Math.atan2(uy, ux) * 180 / Math.PI + 90;
 
-                // Geen klemmen: elk pootje volgt exact dezelfde spatiering
                 var pts = [];
+                var rots = [];
                 for (i = 0; i < N; i++) {
                     var p = i / (N - 1);
+                    if (i > 0 && i < N - 1) p += (rnd(i, 1) - 0.5) * 0.45 / (N - 1);
                     var s = (i % 2 === 0) ? -1 : 1;
-                    cx = sx + tx * p + nx * s * off;
-                    cy = sy + ty * p + ny * s * off;
+                    var perp = s * off * (0.75 + rnd(i, 2) * 0.55) + Math.sin(p * Math.PI * 1.6) * off * 1.1;
+                    cx = sx + tx * p + nx * perp;
+                    cy = sy + ty * p + ny * perp;
+                    cx = Math.max(box / 2 + 8, Math.min(W - box / 2 - 8, cx));
+                    cy = Math.max(box / 2 + 8, Math.min(H - box / 2 - 8, cy));
                     pts.push([cx, cy]);
+                    rots.push(baseRot + s * 10 + (rnd(i, 3) - 0.5) * 26);
                 }
 
                 // Foto's nooit groter dan de ruimte tussen pootjes: dan overlappen ze niet
@@ -346,9 +364,8 @@
 
                 for (i = 0; i < N; i++) {
                     place(paws[i], pts[i][0], pts[i][1], size * 1.5, size * 1.5);
-                    paws[i].style.transform = 'rotate(' + rot.toFixed(1) + 'deg)';
-                    place(shots[i], pts[i][0], pts[i][1], box, box);
-                    geo.push({ cx: pts[i][0], cy: pts[i][1], box: box });
+                    paws[i].style.transform = 'rotate(' + rots[i].toFixed(1) + 'deg)';
+                    placeShot(i, pts[i][0], pts[i][1], box, W, H);
                 }
                 applyScales();
             }
@@ -358,8 +375,7 @@
             function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
             function magFor(d) {
-                if (d >= MAG.length - 1) return BASE_SCALE;
-                return MAG[d];
+                return d < MAG.length ? MAG[d] : 1;
             }
 
             function applyScales() {
@@ -368,23 +384,30 @@
 
                 for (var i = 0; i < N; i++) {
                     var el = shots[i];
-                    if (!gallery || !geo[i]) {
-                        el.style.transform = '';
-                        el.style.zIndex = '';
-                        continue;
+                    var g = geo[i];
+                    if (!g) continue;
+
+                    var maxS = g.big / g.box;
+                    var s = 1;
+                    var d = -1;
+                    if (gallery && active >= 0) {
+                        d = Math.abs(i - active);
+                        s = magFor(d);
+                    }
+                    s = Math.min(s, maxS);
+
+                    var tx = 0, ty = 0;
+                    if (gallery && s > 1) {
+                        var half = g.box * s / 2;
+                        var nxp = (half + margin > W - half - margin) ? W / 2 : clamp(g.cx, half + margin, W - half - margin);
+                        var nyp = (half + margin > H - half - margin) ? H / 2 : clamp(g.cy, half + margin, H - half - margin);
+                        tx = nxp - g.cx;
+                        ty = nyp - g.cy;
                     }
 
-                    var d = active < 0 ? -1 : Math.abs(i - active);
-                    var s = active < 0 ? BASE_SCALE : magFor(d);
-                    var g = geo[i];
-                    var half = g.box * s / 2;
-
-                    // houd de foto binnen het scherm
-                    var tx = (half + margin > W - half - margin) ? W / 2 : clamp(g.cx, half + margin, W - half - margin);
-                    var ty = (half + margin > H - half - margin) ? H / 2 : clamp(g.cy, half + margin, H - half - margin);
-
-                    el.style.transform = 'translate(' + (tx - g.cx).toFixed(1) + 'px,' + (ty - g.cy).toFixed(1) + 'px) scale(' + s + ')';
-                    el.style.zIndex = active < 0 ? String(i + 1) : String(200 - d * 10);
+                    // schaal t.o.v. het grootste formaat, dus nooit groter dan 1: altijd scherp
+                    el.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' + (s / maxS).toFixed(4) + ')';
+                    el.style.zIndex = (gallery && active >= 0) ? String(200 - d * 10) : String(i + 1);
                 }
             }
 
