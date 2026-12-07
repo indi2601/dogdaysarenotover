@@ -230,6 +230,9 @@
             // Verder weg blijft een foto op het formaat waarmee hij onthuld werd.
             var MAG = [3.4, 2.4, 1.8, 1.4];
 
+            // Ruimte (px) die minimaal tussen twee onthulde foto's blijft
+            var GAP = 14;
+
             var stage = document.getElementById('stage');
             var paws = [];
             var shots = [];
@@ -301,7 +304,7 @@
 
             // Punten op gelijke afstand langs een kwadratische bezierkromme, met richting
             function curvePoints(S, C, E, n) {
-                var steps = 400, pts = [], cum = [0], k, t, mt;
+                var steps = 400, pts = [], cum = [0], k, t;
                 function at(t) {
                     var m = 1 - t;
                     return [m * m * S[0] + 2 * m * t * C[0] + t * t * E[0],
@@ -345,7 +348,7 @@
                 if (mobile) {
                     boxMax = Math.min(W * 0.46, H * 0.14);
                     size = Math.max(30, Math.min(W * 0.1, (H / N) * 0.9));
-                    off = W * 0.11;
+                    off = W * 0.13;
                     var mm = boxMax / 2 + 10;
                     S = [Math.max(mm + off, W * 0.24), H - mm - off * 0.4];
                     E = [Math.min(W - mm - off - 8, W * 0.7), mm + 4];
@@ -353,7 +356,7 @@
                 } else {
                     boxMax = Math.min(H * 0.25, W * 0.15);
                     size = Math.max(20, Math.min(30, W * 0.02));
-                    off = Math.min(W, H) * 0.075;
+                    off = Math.min(W, H) * 0.09;
                     shift = Math.min(W * 0.07, 110);
                     var m = boxMax / 2 + off + 12;
                     S = [Math.max(m, boxMax / 2 + 140 - shift), H - m];
@@ -369,8 +372,8 @@
                     var side = (i % 2 === 0) ? -1 : 1;
                     var d = path[i].d;
                     var nx = -d[1], ny = d[0];
-                    var perp = side * off * (0.92 + (rnd(i, 2) - 0.5) * 0.3);
-                    var along = (rnd(i, 1) - 0.5) * off * 0.4;
+                    var perp = side * off * (0.95 + (rnd(i, 2) - 0.5) * 0.2);
+                    var along = (rnd(i, 1) - 0.5) * off * 0.2;
                     var cx = path[i].p[0] + nx * perp + d[0] * along;
                     var cy = path[i].p[1] + ny * perp + d[1] * along;
                     cx = Math.max(boxMax / 2 + 8, Math.min(W - boxMax / 2 - 8, cx));
@@ -380,9 +383,9 @@
                     rots.push(ang + side * 7 + (rnd(i, 3) - 0.5) * 14);
                 }
 
-                // Foto's wat groter bij de reveal: ze mogen elkaar licht overlappen
-                var box = Math.min(boxMax, minGap(pts) * 1.3);
-                box = Math.max(box, 40);
+                // Onthulde foto's raken elkaar niet: het formaat past binnen de afstand tot de dichtstbijzijnde buur
+                var box = Math.min(boxMax, minGap(pts) - GAP);
+                box = Math.max(box, 28);
 
                 for (i = 0; i < N; i++) {
                     place(paws[i], pts[i][0], pts[i][1], size * 1.5, size * 1.5);
