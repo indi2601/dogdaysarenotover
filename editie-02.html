@@ -231,7 +231,10 @@
             var MAG = [3.4, 2.4, 1.8, 1.4];
 
             // Ruimte (px) die minimaal tussen twee onthulde foto's blijft
-            var GAP = 14;
+            var GAP = 6;
+
+            // Hoeveel groter dan de standaardmaat een foto bij de reveal maximaal mag zijn
+            var SIZE_BOOST = 1.25;
 
             var stage = document.getElementById('stage');
             var paws = [];
@@ -384,7 +387,7 @@
                 }
 
                 // Onthulde foto's raken elkaar niet: het formaat past binnen de afstand tot de dichtstbijzijnde buur
-                var box = Math.min(boxMax, minGap(pts) - GAP);
+                var box = Math.min(boxMax * SIZE_BOOST, minGap(pts) - GAP);
                 box = Math.max(box, 28);
 
                 for (i = 0; i < N; i++) {
