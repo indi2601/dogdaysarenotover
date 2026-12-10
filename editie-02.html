@@ -67,22 +67,11 @@
             overflow: hidden;
         }
 
-        /* Speelveld */
+        /* Speelveld: pootjes en foto's worden door het script geplaatst */
         .stage {
             position: absolute;
             inset: 0;
             overflow: hidden;
-        }
-
-        /* De wereld schuift mee met de slideshow */
-        .world {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 0;
-            height: 0;
-            overflow: visible;
-            will-change: transform;
         }
 
         /* Pootje */
@@ -136,8 +125,8 @@
             opacity: 1;
         }
 
-        /* Alleen de foto zelf reageert op de muis */
-        .shot.revealed img {
+        /* Galerijstand: alleen de foto zelf reageert op de muis */
+        .stage.gallery .shot.revealed img {
             pointer-events: auto;
         }
 
@@ -221,44 +210,39 @@
         </svg>
     </a>
 
-    <main class="stage" id="stage"><div class="world" id="world"></div></main>
+    <main class="stage" id="stage"></main>
 
     <script>
         (function () {
             var BASE = 'https://indi2601.github.io/dogdaysarenotover/';
 
-            // Foto's in de volgorde van het pad
+            // Foto's in de volgorde van het pad (van onder naar boven)
             var FILES = [
-                'IMG_8775.jpeg',
                 'IMG_8804.jpeg', 'IMG_8806.jpeg', 'IMG_8817.jpeg', 'IMG_8818.jpeg',
                 'IMG_8821.jpeg', 'IMG_8822.jpeg', 'IMG_8879.jpeg', 'IMG_8819.jpeg',
                 'IMG_8936.jpeg', 'IMG_8942.jpeg', 'IMG_8945.jpeg',
-                'IMG_9072.jpeg', 'IMG_9077.jpeg', 'IMG_9178.jpeg', 'IMG_9379.jpeg',
-                'IMG_9869.jpeg'
+                'IMG_9072.jpeg', 'IMG_9077.jpeg', 'IMG_9178.jpeg', 'IMG_9379.jpeg'
             ];
 
             var N = FILES.length;
 
-            // Zoom per afstand tot de foto onder de muis (afstand 0, 1, 2, 3).
+            // Galerijstand: zoom per afstand tot de foto onder de muis (afstand 0, 1, 2, 3).
             // Verder weg blijft een foto op het formaat waarmee hij onthuld werd.
             var MAG = [3.4, 2.4, 1.8, 1.4];
 
-            var ZONE = 0.17;          // randzone (deel van het scherm) waar de slideshow schuift
+            // Ruimte (px) die minimaal tussen twee onthulde foto's blijft
+            var GAP = 6;
+
+            // Hoeveel groter dan de standaardmaat een foto bij de reveal maximaal mag zijn
+            var SIZE_BOOST = 1.25;
 
             var stage = document.getElementById('stage');
-            var world = document.getElementById('world');
             var paws = [];
             var shots = [];
-            var geo = [];
-            var tcache = [];
-
-            var vertical = false;     // mobiel: verticaal pad
-            var worldLen = 0;
-            var off = 0, vel = 0;
+            var geo = [];            // middelpunt, basisformaat en maximaal formaat per foto
+            var gallery = false;
             var active = -1;
-            var ptr = null;           // { x, y, touch }
-            var dirty = true;
-            var lastT = 0;
+            var galleryTimer = 0;
 
             FILES.forEach(function (file, i) {
                 var shot = document.createElement('figure');
@@ -268,7 +252,7 @@
                 img.alt = 'Dog ' + (i + 1);
                 img.draggable = false;
                 shot.appendChild(img);
-                world.appendChild(shot);
+                stage.appendChild(shot);
                 shots.push(shot);
 
                 var svgNS = 'http://www.w3.org/2000/svg';
@@ -278,11 +262,11 @@
                 paw.setAttribute('tabindex', '0');
                 paw.setAttribute('role', 'img');
                 paw.setAttribute('aria-label', 'Dog ' + (i + 1));
-                paw.style.animationDelay = (0.1 + Math.min(i, 8) * 0.12).toFixed(2) + 's';
+                paw.style.animationDelay = (0.1 + i * 0.22).toFixed(2) + 's';
                 paw.innerHTML =
                     '<rect class="hit" x="-25" y="-25" width="150" height="150"/>' +
                     '<use href="#paw-shape" class="shape"/>';
-                world.appendChild(paw);
+                stage.appendChild(paw);
                 paws.push(paw);
             });
 
@@ -295,124 +279,128 @@
                 el.style.height = h + 'px';
             }
 
+            // Vaste "toevalligheid": zelfde waarden bij elk bezoek, tussen 0 en 1
             function rnd(i, k) {
                 var x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
                 return x - Math.floor(x);
             }
 
-            function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+            // Kleinste afstand (grootste van dx/dy) tussen twee middelpunten
+            function minGap(pts) {
+                var d = Infinity;
+                for (var a = 0; a < pts.length; a++) {
+                    for (var b = a + 1; b < pts.length; b++) {
+                        var g = Math.max(Math.abs(pts[a][0] - pts[b][0]), Math.abs(pts[a][1] - pts[b][1]));
+                        if (g < d) d = g;
+                    }
+                }
+                return d;
+            }
+
+            // Foto staat op zijn grootste formaat; alleen verkleinen houdt hem scherp
+            function placeShot(i, cx, cy, box, W, H) {
+                var cap = Math.min(W, H) - 16;
+                var big = Math.max(box, Math.min(box * MAG[0], cap));
+                place(shots[i], cx, cy, big, big);
+                geo.push({ cx: cx, cy: cy, box: box, big: big });
+            }
+
+            // Punten op gelijke afstand langs een kwadratische bezierkromme, met richting
+            function curvePoints(S, C, E, n) {
+                var steps = 400, pts = [], cum = [0], k, t;
+                function at(t) {
+                    var m = 1 - t;
+                    return [m * m * S[0] + 2 * m * t * C[0] + t * t * E[0],
+                            m * m * S[1] + 2 * m * t * C[1] + t * t * E[1]];
+                }
+                function dir(t) {
+                    var m = 1 - t;
+                    var dx = 2 * m * (C[0] - S[0]) + 2 * t * (E[0] - C[0]);
+                    var dy = 2 * m * (C[1] - S[1]) + 2 * t * (E[1] - C[1]);
+                    var l = Math.sqrt(dx * dx + dy * dy) || 1;
+                    return [dx / l, dy / l];
+                }
+                var prev = at(0);
+                for (k = 1; k <= steps; k++) {
+                    var p = at(k / steps);
+                    cum.push(cum[k - 1] + Math.hypot(p[0] - prev[0], p[1] - prev[1]));
+                    prev = p;
+                }
+                var total = cum[steps];
+                for (var i = 0; i < n; i++) {
+                    var target = total * i / (n - 1);
+                    k = 1;
+                    while (k < steps && cum[k] < target) k++;
+                    var span = cum[k] - cum[k - 1] || 1;
+                    t = ((k - 1) + (target - cum[k - 1]) / span) / steps;
+                    pts.push({ p: at(t), d: dir(t) });
+                }
+                return pts;
+            }
 
             function layout() {
+                var mobile = window.innerWidth <= 700;
                 var W = stage.clientWidth;
                 var H = stage.clientHeight;
                 var i;
 
-                vertical = window.innerWidth <= 700;
                 geo = [];
-                tcache = [];
 
-                var box, step, offs, amp, pad, size, period;
+                var boxMax, size, off, shift, S, C, E;
 
-                if (vertical) {
-                    box = Math.min(W * 0.38, H * 0.18);
-                    step = box * 0.82;
-                    offs = box * 0.62;
-                    amp = W * 0.07;
-                    pad = box / 2 + offs + 24;
-                    size = Math.max(30, Math.min(40, box * 0.26));
-                    period = step * 5.5;
-                    worldLen = pad + (N - 1) * step + pad;
+                if (mobile) {
+                    boxMax = Math.min(W * 0.46, H * 0.14);
+                    size = Math.max(30, Math.min(W * 0.1, (H / N) * 0.9));
+                    off = W * 0.13;
+                    var mm = boxMax / 2 + 10;
+                    S = [Math.max(mm + off, W * 0.24), H - mm - off * 0.4];
+                    E = [Math.min(W - mm - off - 8, W * 0.7), mm + 4];
+                    C = [S[0] + (E[0] - S[0]) * 0.1, S[1] + (E[1] - S[1]) * 0.62];
                 } else {
-                    box = Math.min(H * 0.28, W * 0.2);
-                    step = box * 0.82;
-                    offs = box * 0.62;
-                    amp = H * 0.09;
-                    pad = box / 2 + 40;
-                    size = Math.max(24, Math.min(34, box * 0.22));
-                    period = step * 5.5;
-                    worldLen = pad + (N - 1) * step + pad;
+                    boxMax = Math.min(H * 0.25, W * 0.15);
+                    size = Math.max(20, Math.min(30, W * 0.02));
+                    off = Math.min(W, H) * 0.09;
+                    shift = Math.min(W * 0.07, 110);
+                    var m = boxMax / 2 + off + 12;
+                    S = [Math.max(m, boxMax / 2 + 140 - shift), H - m];
+                    E = [W - m - shift, m];
+                    // het spoor loopt eerst bijna vlak en buigt daarna omhoog
+                    C = [S[0] + (E[0] - S[0]) * 0.6, S[1] + (E[1] - S[1]) * 0.04];
                 }
 
-                var cap = Math.min(W, H) - 16;
-                var big = Math.max(box, Math.min(box * MAG[0], cap));
+                var path = curvePoints(S, C, E, N);
+                var pts = [], rots = [];
 
                 for (i = 0; i < N; i++) {
-                    var s = pad + i * step;                 // positie langs het pad
-                    var curve = amp * Math.sin(s / period); // zijwaartse golving
-                    var slope = amp * Math.cos(s / period) / period;
                     var side = (i % 2 === 0) ? -1 : 1;
-                    var dx, dy, nx, ny, px, py;
-
-                    if (vertical) {
-                        // pad loopt omlaag: richting (slope, 1)
-                        var l1 = Math.sqrt(slope * slope + 1);
-                        dx = slope / l1; dy = 1 / l1;
-                        px = W / 2 + curve; py = s;
-                    } else {
-                        // pad loopt naar rechts: richting (1, slope)
-                        var l2 = Math.sqrt(slope * slope + 1);
-                        dx = 1 / l2; dy = slope / l2;
-                        px = s; py = H / 2 + curve;
-                    }
-                    nx = -dy; ny = dx;
-
-                    var perp = side * offs * (0.9 + (rnd(i, 2) - 0.5) * 0.2);
-                    var along = (rnd(i, 1) - 0.5) * offs * 0.25;
-                    var cx = px + nx * perp + dx * along;
-                    var cy = py + ny * perp + dy * along;
-
-                    // dwars op het pad binnen het scherm blijven
-                    if (vertical) cx = clamp(cx, box / 2 + 8, W - box / 2 - 8);
-                    else cy = clamp(cy, box / 2 + 8, H - box / 2 - 8);
-
-                    var ang = Math.atan2(dy, dx) * 180 / Math.PI + 90;
-                    var rot = ang + side * 7 + (rnd(i, 3) - 0.5) * 14;
-
-                    place(paws[i], cx, cy, size * 1.5, size * 1.5);
-                    paws[i].style.transform = 'rotate(' + rot.toFixed(1) + 'deg)';
-                    place(shots[i], cx, cy, big, big);
-                    geo.push({ cx: cx, cy: cy, box: box, big: big });
+                    var d = path[i].d;
+                    var nx = -d[1], ny = d[0];
+                    var perp = side * off * (0.95 + (rnd(i, 2) - 0.5) * 0.2);
+                    var along = (rnd(i, 1) - 0.5) * off * 0.2;
+                    var cx = path[i].p[0] + nx * perp + d[0] * along;
+                    var cy = path[i].p[1] + ny * perp + d[1] * along;
+                    cx = Math.max(boxMax / 2 + 8, Math.min(W - boxMax / 2 - 8, cx));
+                    cy = Math.max(boxMax / 2 + 8, Math.min(H - boxMax / 2 - 8, cy));
+                    pts.push([cx, cy]);
+                    var ang = Math.atan2(d[1], d[0]) * 180 / Math.PI + 90;
+                    rots.push(ang + side * 7 + (rnd(i, 3) - 0.5) * 14);
                 }
 
-                off = clampOff(off);
-                applyWorld();
-                dirty = true;
+                // Onthulde foto's raken elkaar niet: het formaat past binnen de afstand tot de dichtstbijzijnde buur
+                var box = Math.min(boxMax * SIZE_BOOST, minGap(pts) - GAP);
+                box = Math.max(box, 28);
+
+                for (i = 0; i < N; i++) {
+                    place(paws[i], pts[i][0], pts[i][1], size * 1.5, size * 1.5);
+                    paws[i].style.transform = 'rotate(' + rots[i].toFixed(1) + 'deg)';
+                    placeShot(i, pts[i][0], pts[i][1], box, W, H);
+                }
                 applyScales();
             }
 
-            /* ---------- Slideshow ---------- */
+            /* ---------- Galerijstand: zoomeffect ---------- */
 
-            function viewLen() { return vertical ? stage.clientHeight : stage.clientWidth; }
-
-            function clampOff(v) {
-                var min = Math.min(0, viewLen() - worldLen);
-                return clamp(v, min, 0);
-            }
-
-            function applyWorld() {
-                world.style.transform = vertical
-                    ? 'translate(0px,' + off.toFixed(1) + 'px)'
-                    : 'translate(' + off.toFixed(1) + 'px,0px)';
-            }
-
-            // Doelsnelheid (px/s) afhankelijk van hoe dicht de aanwijzer bij de rand is
-            function targetVel() {
-                if (!ptr) return 0;
-                var p = vertical ? ptr.y / stage.clientHeight : ptr.x / stage.clientWidth;
-                var max = vertical ? stage.clientHeight * 0.9 : Math.max(700, stage.clientWidth * 0.75);
-                var f;
-                if (p < ZONE) {
-                    f = (ZONE - p) / ZONE;
-                    return Math.min(1, f) * Math.sqrt(Math.min(1, f)) * max;
-                }
-                if (p > 1 - ZONE) {
-                    f = (p - (1 - ZONE)) / ZONE;
-                    return -Math.min(1, f) * Math.sqrt(Math.min(1, f)) * max;
-                }
-                return 0;
-            }
-
-            /* ---------- Zoomeffect ---------- */
+            function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
             function magFor(d) {
                 return d < MAG.length ? MAG[d] : 1;
@@ -430,125 +418,122 @@
                     var maxS = g.big / g.box;
                     var s = 1;
                     var d = -1;
-                    if (active >= 0) {
+                    if (gallery && active >= 0) {
                         d = Math.abs(i - active);
                         s = magFor(d);
                     }
                     s = Math.min(s, maxS);
 
                     var tx = 0, ty = 0;
-                    if (s > 1) {
+                    if (gallery && s > 1) {
                         var half = g.box * s / 2;
-                        var sx = g.cx + (vertical ? 0 : off);
-                        var sy = g.cy + (vertical ? off : 0);
-                        var nxp = (half + margin > W - half - margin) ? W / 2 : clamp(sx, half + margin, W - half - margin);
-                        var nyp = (half + margin > H - half - margin) ? H / 2 : clamp(sy, half + margin, H - half - margin);
-                        tx = nxp - sx;
-                        ty = nyp - sy;
+                        var nxp = (half + margin > W - half - margin) ? W / 2 : clamp(g.cx, half + margin, W - half - margin);
+                        var nyp = (half + margin > H - half - margin) ? H / 2 : clamp(g.cy, half + margin, H - half - margin);
+                        tx = nxp - g.cx;
+                        ty = nyp - g.cy;
                     }
 
-                    var str = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' + (s / maxS).toFixed(4) + ')';
-                    if (tcache[i] !== str) {
-                        tcache[i] = str;
-                        el.style.transform = str;
-                    }
-                    var z = active >= 0 ? String(200 - d * 10) : String(i + 1);
-                    if (el.style.zIndex !== z) el.style.zIndex = z;
+                    // schaal t.o.v. het grootste formaat, dus nooit groter dan 1: altijd scherp
+                    el.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' + (s / maxS).toFixed(4) + ')';
+                    el.style.zIndex = (gallery && active >= 0) ? String(200 - d * 10) : String(i + 1);
                 }
             }
 
             function setActive(idx) {
                 if (idx === active) return;
                 active = idx;
-                dirty = true;
+                applyScales();
             }
 
-            /* ---------- Onthullen ---------- */
+            function enterGallery() {
+                if (gallery) return;
+                gallery = true;
+                stage.classList.add('gallery');
+                active = -1;
+                applyScales();
+            }
+
+            function leaveGallery() {
+                clearTimeout(galleryTimer);
+                gallery = false;
+                active = -1;
+                stage.classList.remove('gallery');
+                applyScales();
+            }
+
+            function shotAt(x, y) {
+                var el = document.elementFromPoint(x, y);
+                var shot = el && el.closest ? el.closest('.shot') : null;
+                return shot ? shots.indexOf(shot) : -1;
+            }
+
+            window.addEventListener('pointermove', function (ev) {
+                if (!gallery) return;
+                var idx = shotAt(ev.clientX, ev.clientY);
+                if (ev.pointerType === 'mouse') {
+                    setActive(idx);
+                } else if (idx !== -1) {
+                    setActive(idx);
+                }
+            });
+
+            document.documentElement.addEventListener('mouseleave', function () {
+                if (gallery) setActive(-1);
+            });
+
+            /* ---------- Onthullen en resetten ---------- */
+
+            function allRevealed() {
+                for (var i = 0; i < N; i++) {
+                    if (!shots[i].classList.contains('revealed')) return false;
+                }
+                return true;
+            }
 
             function reveal(i) {
                 if (shots[i].classList.contains('revealed')) return;
                 shots[i].classList.add('revealed');
                 paws[i].classList.add('gone');
+
+                // Alle pootjes aangeraakt: de galerij wordt interactief
+                if (allRevealed()) {
+                    clearTimeout(galleryTimer);
+                    galleryTimer = setTimeout(enterGallery, 650);
+                }
             }
 
             function reset() {
-                active = -1;
-                dirty = true;
+                leaveGallery();
                 shots.forEach(function (s) { s.classList.remove('revealed'); });
                 paws.forEach(function (p) { p.classList.remove('gone'); });
             }
 
-            // Kijk wat er onder de aanwijzer ligt: pootje onthullen of foto zoomen
-            function probe() {
-                if (!ptr) return;
-                var el = document.elementFromPoint(ptr.x, ptr.y);
-                if (!el || !el.closest) { if (!ptr.touch) setActive(-1); return; }
-
-                var paw = el.closest('.paw');
-                if (paw) {
-                    var pi = paws.indexOf(paw);
-                    if (pi !== -1) reveal(pi);
-                }
-                var shot = el.closest('.shot');
-                var si = shot ? shots.indexOf(shot) : -1;
-                if (ptr.touch) {
-                    if (si !== -1) setActive(si);
-                } else {
-                    setActive(si);
-                }
-            }
-
             paws.forEach(function (paw, i) {
                 paw.addEventListener('pointerover', function () { reveal(i); });
+                paw.addEventListener('focus', function () { reveal(i); });
                 paw.addEventListener('click', function () { reveal(i); });
-                paw.addEventListener('focus', function () {
-                    reveal(i);
-                    // breng dit pootje in beeld
-                    var g = geo[i];
-                    if (g) {
-                        var c = vertical ? g.cy : g.cx;
-                        off = clampOff(viewLen() / 2 - c);
-                        applyWorld();
-                        dirty = true;
-                    }
-                });
             });
 
-            /* ---------- Invoer ---------- */
-
-            window.addEventListener('pointermove', function (ev) {
-                if (ev.pointerType === 'touch') return;
-                ptr = { x: ev.clientX, y: ev.clientY, touch: false };
-                probe();
-            });
-
-            document.documentElement.addEventListener('mouseleave', function () {
-                ptr = null;
-                setActive(-1);
-            });
-
-            function touchAt(ev) {
+            // Touch: met je vinger over de pootjes vegen onthult ze ook
+            function touchReveal(ev) {
                 var t = ev.touches[0];
                 if (!t) return;
-                ptr = { x: t.clientX, y: t.clientY, touch: true };
-                probe();
+                var el = document.elementFromPoint(t.clientX, t.clientY);
+                var paw = el && el.closest ? el.closest('.paw') : null;
+                if (paw) {
+                    var idx = paws.indexOf(paw);
+                    if (idx !== -1) reveal(idx);
+                }
+                // In de galerij zoom je mee met je vinger
+                if (gallery) {
+                    var si = shotAt(t.clientX, t.clientY);
+                    if (si !== -1) setActive(si);
+                }
             }
-            window.addEventListener('touchstart', touchAt, { passive: true });
+            window.addEventListener('touchstart', touchReveal, { passive: true });
             window.addEventListener('touchmove', function (ev) {
                 ev.preventDefault();
-                touchAt(ev);
-            }, { passive: false });
-            window.addEventListener('touchend', function () { ptr = null; }, { passive: true });
-            window.addEventListener('touchcancel', function () { ptr = null; }, { passive: true });
-
-            // Muiswiel schuift het pad ook
-            window.addEventListener('wheel', function (ev) {
-                ev.preventDefault();
-                var d = Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : ev.deltaY;
-                off = clampOff(off - d);
-                applyWorld();
-                dirty = true;
-                probe();
+                touchReveal(ev);
             }, { passive: false });
 
             // Dubbelklik (desktop) of dubbeltik (mobiel) zet alles terug
@@ -567,38 +552,12 @@
             });
             document.addEventListener('dblclick', function (ev) { ev.preventDefault(); });
 
-            /* ---------- Lus ---------- */
-
-            function loop(now) {
-                requestAnimationFrame(loop);
-                var dt = Math.min(0.05, (now - (lastT || now)) / 1000);
-                lastT = now;
-
-                vel += (targetVel() - vel) * Math.min(1, dt * 8);
-                if (Math.abs(vel) < 0.5) vel = 0;
-
-                if (vel !== 0) {
-                    var next = clampOff(off + vel * dt);
-                    if (next === off) vel = 0;
-                    off = next;
-                    applyWorld();
-                    probe();      // pootjes en foto's die onder de aanwijzer voorbijschuiven
-                    dirty = true;
-                }
-
-                if (dirty) {
-                    dirty = false;
-                    applyScales();
-                }
-            }
-
             layout();
-            requestAnimationFrame(loop);
 
-            var rt = 0;
+            var t = 0;
             window.addEventListener('resize', function () {
-                clearTimeout(rt);
-                rt = setTimeout(layout, 80);
+                clearTimeout(t);
+                t = setTimeout(layout, 80);
             });
         })();
     </script>
