@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- editie 08, versie 3: alleen de middelste knop voert een actie uit -->
+<!-- editie 08, versie 4: alleen de middelste knop voert een actie uit -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -51,8 +51,8 @@ html, body {
     aspect-ratio: 400 / 470;
     font-size: calc(var(--w) / 40);
     /* de inhoud van de poot zit iets te laag in zijn vak: omhoog schuiven zodat hij echt in het midden staat */
-    transform: translateY(-4.9%);
-    filter: drop-shadow(0 0.7em 0 rgba(107, 68, 35, 0.16));
+    /* geen transform of filter op het geheel: anders verspringt alles een fractie bij het indrukken van een knop */
+    top: calc(var(--w) * -0.0576);
 }
 
 .shell {
@@ -61,6 +61,7 @@ html, body {
     width: 100%;
     height: 100%;
     overflow: visible;
+    filter: drop-shadow(0 0.7em 0 rgba(107, 68, 35, 0.16));
 }
 
 .screen {
@@ -94,6 +95,8 @@ html, body {
     box-shadow: inset 0 0.3em 0 rgba(243, 231, 207, 0.35), 0 0.3em 0 rgba(107, 68, 35, 0.35);
     outline: none;
     transition: transform 0.08s ease;
+    will-change: transform;
+    touch-action: manipulation;
 }
 
 .btn:active { transform: translateY(0.2em); }
