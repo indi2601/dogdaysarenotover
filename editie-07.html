@@ -358,9 +358,10 @@ html, body {
         // botje zoals op de index: middenstuk met twee bolletjes aan elk uiteinde
         eat:   ['.........', '##.....##', '###...###', '#########', '.#######.', '#########', '###...###', '##.....##', '.........'],
         pet:   ['.........', '.###.###.', '#########', '#########', '#########', '.#######.', '..#####..', '...###...', '....#....'],
-        // tennisbal: ronde rand met een gebogen naad links en rechts en een opening in het midden
-        play:  ['..#####..', '.#.#.#.#.', '#.#...#.#', '#.#...#.#', '#.#...#.#', '#.#...#.#', '#.#...#.#', '.#.#.#.#.', '..#####..']
+        // tennisbal: gevulde bal met twee gebogen naden
+        play:  ['..#####..', '.#.###.#.', '###.#.###', '###.#.###', '###.#.###', '###.#.###', '###.#.###', '.#.###.#.', '..#####..']
     };
+    var BALL = ['..#####..', '.#######.', '#########', '#########', '#########', '#########', '#########', '.#######.', '..#####..'];
     var HEART_ON  = ['.#.#.', '#####', '#####', '.###.', '..#..'];
     var HEART_OFF = ['.#.#.', '#...#', '#...#', '.#.#.', '..#..'];
     var ZZ = ['###', '..#', '.#.', '#..', '###'];
@@ -460,7 +461,7 @@ html, body {
         ctx.globalAlpha = 1;
     }
 
-    function drawAwake(now, c, done, m) {
+    function drawAwake(now, shown, done, m) {
         var type = anim ? anim.type : null;
         var a = anim ? now - anim.t0 : 0;
         var o = { dy: 0, hy: 0, hx: 0, sx: 0, ed: 0, tail: 0, eyes: 'open', mouth: 'flat', blush: false, nobelly: false };
@@ -530,7 +531,7 @@ html, body {
         drawDog(o);
 
         // wolkje staat voor de hond
-        if (!type && !done) drawBubble(c.block.type);
+        if (!type && !done) drawBubble(shown);
 
         // voorgrond
         if (type === 'eat') drawBowl(Math.min(1, a / anim.dur));
@@ -538,8 +539,8 @@ html, body {
         if (type === 'pet') floatHearts(a, 5);
         if (type === 'joy') floatHearts(a, 3);
         if (type === 'play') {
-            // tennisbal zoals het icoon, met een witte vulling
-            E(ballX, ballY, 4, 4, CREAM);
+            // tennisbal zoals het icoon: bruin met creme naden
+            BM(BALL, ballX - 4, ballY - 4, CREAM);
             BM(ICON.play, ballX - 4, ballY - 4, P.fg);
         }
     }
@@ -548,7 +549,7 @@ html, body {
 
     function drawSleep(now) {
         var M = P.main, L = P.light, K = P.pink;
-        var sx = (anim && anim.type === 'no') ? Math.round(Math.sin((now - anim.t0) / 45)) : 0;
+        var sx = (anim && anim.type === 'no') ? Math.round(Math.sin((now - anim.t0) / 45) * 2) : 0;
         ctx.save();
         ctx.translate(sx, 0);
 
@@ -587,25 +588,26 @@ html, body {
     var anim = null;
     var DUR = { eat: 2200, walk: 3000, pet: 1800, play: 2500 };
 
-    (function initSel() {
-        var t = cur().block.type;
-        sel = t === 'sleep' ? 0 : Math.max(0, ACTS.indexOf(t));
-    })();
+    // Het schermpje volgt het huidige blok, tot je zelf opzij gaat
+    var selKey = null;
+    function follow(c) {
+        if (c.key === selKey) return;
+        selKey = c.key;
+        sel = Math.max(0, ACTS.indexOf(c.block.type));
+    }
 
-    function drawUI(c, done, asleep, now) {
-        var need = c.block.type;
-        var blinkOn = (Math.floor(now / 500) % 2) === 0;
+    // Omkaderd = het schermpje waar je op staat; roze streepje = wat er nu echt aan de hand is
+    function drawUI(c, done) {
         for (var i = 0; i < ACTS.length; i++) {
             var type = ACTS[i], x = IX[i], ic = ICON[type];
-            var isCur = type === need;
-            if (isCur && (asleep || !done)) {
-                if (asleep || blinkOn) { R(x - 1, 1, 11, 11, P.fg); BM(ic, x, 2, P.bg); }
-                else BM(ic, x, 2, P.fg);
-            } else if (isCur && done) {
-                BM(ic, x, 2, P.pink);
+            var isNow = type === c.block.type;
+            if (i === sel) {
+                R(x - 1, 1, 11, 11, P.fg);
+                BM(ic, x, 2, P.bg);
             } else {
-                BM(ic, x, 2, P.fg);
+                BM(ic, x, 2, isNow && done ? P.pink : P.fg);
             }
+            if (isNow) R(x + 1, 13, 7, 1, P.pink);
         }
     }
 
@@ -620,10 +622,14 @@ html, body {
     function frame() {
         var now = performance.now();
         var c = cur();
-        var asleep = c.block.type === 'sleep';
-        var hn = asleep ? 0 : Math.max(0, Math.min(5, Math.round(level(c, Date.now()))));
+        follow(c);
+        var shown = ACTS[sel];
+        var live = shown === c.block.type;
+        var asleep = shown === 'sleep';
+        var hn = (!live || asleep) ? 0 : Math.max(0, Math.min(5, Math.round(level(c, Date.now()))));
         var done = hn >= 5;
-        var m = hn >= 3 ? 2 : (hn >= 1 ? 1 : 0);
+        // op een ander schermpje kijkt de hond neutraal
+        var m = !live ? 1 : (hn >= 3 ? 2 : (hn >= 1 ? 1 : 0));
 
         P = asleep ? NIGHT : DAY;
 
@@ -639,9 +645,9 @@ html, body {
         ctx.rect(1, 1, GW - 2, GH - 2);
         ctx.clip();
 
-        drawUI(c, done, asleep, now);
+        drawUI(c, done);
         if (asleep) drawSleep(now);
-        else drawAwake(now, c, done, m);
+        else drawAwake(now, shown, done, m);
         drawHearts(hn);
 
         ctx.restore();
@@ -668,25 +674,20 @@ html, body {
         }
     }
 
-    function prev() { sel = (sel + ACTS.length - 1) % ACTS.length; }
-    function next() { sel = (sel + 1) % ACTS.length; }
+    function go(step) {
+        follow(cur());
+        var to = Math.max(0, Math.min(ACTS.length - 1, sel + step));
+        if (to === sel) return;
+        sel = to;
+        anim = null;
+        frame();
+    }
+    function prev() { go(-1); }
+    function next() { go(1); }
 
     document.getElementById('b-prev').addEventListener('click', prev);
     document.getElementById('b-next').addEventListener('click', next);
-    document.getElementById('b-ok').addEventListener('click', function () { perform(ACTS[sel]); });
-
-    canvas.addEventListener('pointerdown', function (e) {
-        var r = canvas.getBoundingClientRect();
-        var x = (e.clientX - r.left) / r.width * GW;
-        var y = (e.clientY - r.top) / r.height * GH;
-        if (y < 14) {
-            for (var i = 0; i < IX.length; i++) {
-                if (x >= IX[i] - 1.5 && x < IX[i] + 10.5) { sel = i; perform(ACTS[i]); break; }
-            }
-        } else if (y < 49) {
-            perform('pet');
-        }
-    });
+    document.getElementById('b-ok').addEventListener('click', function () { follow(cur()); perform(ACTS[sel]); });
 
     window.addEventListener('keydown', function (e) {
         if (e.target && e.target.tagName === 'BUTTON') return;
