@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- editie 08, versie 3: alleen de middelste knop voert een actie uit -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -71,6 +72,8 @@ html, body {
     border-radius: 0.6em;
     overflow: hidden;
 }
+
+.screen { pointer-events: none; }
 
 .screen canvas {
     display: block;
@@ -688,13 +691,6 @@ html, body {
     document.getElementById('b-prev').addEventListener('click', prev);
     document.getElementById('b-next').addEventListener('click', next);
     document.getElementById('b-ok').addEventListener('click', function () { follow(cur()); perform(ACTS[sel]); });
-
-    window.addEventListener('keydown', function (e) {
-        if (e.target && e.target.tagName === 'BUTTON') return;
-        if (e.key === 'ArrowLeft') { prev(); e.preventDefault(); }
-        else if (e.key === 'ArrowRight') { next(); e.preventDefault(); }
-        else if (e.key === 'Enter' || e.key === ' ') { perform(ACTS[sel]); e.preventDefault(); }
-    });
 
     window.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
