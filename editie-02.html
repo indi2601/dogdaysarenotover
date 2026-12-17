@@ -222,7 +222,9 @@
             var N = FILES.length;
 
             // Zoom per afstand langs het pad (0, 1, 2, 3, 4 stappen); ertussen loopt het geleidelijk over
-            var MAG = [3.4, 2.4, 1.7, 1.25, 1];
+            var MAG_DESKTOP = [3.4, 2.4, 1.7, 1.25, 1];
+            var MAG_MOBILE = [4.2, 3.0, 2.0, 1.4, 1];
+            var MAG = MAG_DESKTOP;
 
             // Traagheid van de beweging in ms: hoger = zachter en loomer
             var EASE = 130;
@@ -341,6 +343,7 @@
 
             function layout() {
                 var mobile = window.innerWidth <= 700;
+                MAG = mobile ? MAG_MOBILE : MAG_DESKTOP;
                 var W = stage.clientWidth;
                 var H = stage.clientHeight;
                 var i;
