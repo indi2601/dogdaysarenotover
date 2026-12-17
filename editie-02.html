@@ -222,7 +222,7 @@
             var N = FILES.length;
 
             // Zoom per afstand langs het pad (0, 1, 2, 3, 4 stappen); ertussen loopt het geleidelijk over
-            var MAG_DESKTOP = [3.4, 2.4, 1.7, 1.25, 1];
+            var MAG_DESKTOP = [3.8, 2.6, 1.8, 1.3, 1];
             var MAG_MOBILE = [4.2, 3.0, 2.0, 1.4, 1];
             var MAG = MAG_DESKTOP;
 
@@ -231,6 +231,9 @@
 
             // Ruimte (px) die minimaal tussen twee onthulde foto's blijft
             var GAP = 6;
+
+            // Op desktop mogen foto's elkaar in rust een beetje overlappen (zoals een collage): zo kunnen ze groter beginnen
+            var OVERLAP_DESKTOP = 1.3;
 
             // Hoeveel groter dan de standaardmaat een foto bij de reveal maximaal mag zijn
             var SIZE_BOOST = 1.25;
@@ -391,7 +394,8 @@
                 }
 
                 // Onthulde foto's raken elkaar niet: het formaat past binnen de afstand tot de dichtstbijzijnde buur
-                var box = Math.min(boxMax * SIZE_BOOST, minGap(pts) - GAP);
+                var room = minGap(pts) - GAP;
+                var box = Math.min(boxMax * SIZE_BOOST, mobile ? room : room * OVERLAP_DESKTOP);
                 box = Math.max(box, 28);
 
                 reach = off + box;
